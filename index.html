@@ -169,7 +169,7 @@ function saveLog(l){localStorage.setItem(LS_L,JSON.stringify(l));}
 let recipes=loadRecipes();
 let tab='brew';
 /* brew session state */
-let S={mode:null,ice:0,recipeId:null,dose:null,temp:''};
+let S={mode:null,ice:0,recipeId:null,dose:null,temp:'',beans:'',grind:''};
 
 /* ---------- helpers ---------- */
 function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -197,7 +197,7 @@ function computeSteps(r,ice,dose){
 }
 
 /* ---------- router ---------- */
-function go(t){tab=t;S=(t==='brew')?{mode:null,ice:0,recipeId:null,dose:null,temp:''}:S;render();}
+function go(t){tab=t;S=(t==='brew')?{mode:null,ice:0,recipeId:null,dose:null,temp:'',beans:'',grind:''}:S;render();}
 function render(){
   document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab));
   const app=document.getElementById('app');
@@ -253,6 +253,14 @@ function viewBrew(){
         <label>Water temperature</label>
         <input id="brewTempIn" placeholder="e.g. 92°C" value="${esc(S.temp)}" oninput="S.temp=this.value">
         <div class="hint">${tempHint}</div>
+      </div>
+      <div class="card">
+        <label>Beans</label>
+        <input id="brewBeansIn" placeholder="e.g. Ethiopia Guji, washed" value="${esc(S.beans)}" oninput="S.beans=this.value">
+      </div>
+      <div class="card">
+        <label>Grind size</label>
+        <input id="brewGrindIn" placeholder="e.g. 22 clicks / medium-fine" value="${esc(S.grind)}" oninput="S.grind=this.value">
       </div>
       <div class="steps">${rows}</div>
       <button class="btn primary" onclick="openLog()" style="margin-top:6px">＋ Log this brew</button>
@@ -384,7 +392,7 @@ function openLog(){
   const r=recipes.find(x=>x.id===S.recipeId); if(!r)return;
   const steps=computeSteps(r,S.mode==='ice'?S.ice:0,S.dose);
   const tot=steps.length?steps[steps.length-1].g:0;
-  logDraft={tot,btime:finishTime(r),rname:r.name,mode:S.mode,ice:S.ice,dose:S.dose,temp:S.temp};
+  logDraft={tot,btime:finishTime(r),rname:r.name,mode:S.mode,ice:S.ice,dose:S.dose,temp:S.temp,beans:S.beans,grind:S.grind};
   tab='log';render();
   setTimeout(()=>{const el=document.getElementById('beansIn');if(el)el.focus();},50);}
 function viewLog(){
@@ -396,9 +404,9 @@ function viewLog(){
       <div class="k">${esc(logDraft.rname)} · ${logDraft.mode==='ice'?'iced':'hot'}</div></div>
       <div class="k" style="margin-bottom:12px">Auto: ${logDraft.dose?logDraft.dose+'g coffee · ':''}${logDraft.tot}g water · ${logDraft.btime} brew time</div>
       <label>Beans</label>
-      <input id="beansIn" placeholder="e.g. Ethiopia Guji, washed">
+      <input id="beansIn" placeholder="e.g. Ethiopia Guji, washed" value="${esc(logDraft.beans||'')}">
       <label style="margin-top:12px">Grind size</label>
-      <input id="grindIn" placeholder="e.g. 22 clicks / medium-fine">
+      <input id="grindIn" placeholder="e.g. 22 clicks / medium-fine" value="${esc(logDraft.grind||'')}">
       <label style="margin-top:12px">Water temperature</label>
       <input id="tempIn" placeholder="e.g. 92°C" value="${esc(logDraft.temp||'')}">
       <label style="margin-top:12px">Notes</label>
