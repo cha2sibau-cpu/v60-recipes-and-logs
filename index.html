@@ -721,6 +721,11 @@ function delEntry(id){const log=loadLog().filter(e=>e.id!==id);saveLog(log);rend
 
 render();
 initSync();
+
+/* PWA: register the service worker (auto-updates the page, works offline) */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
 </script>
 </body>
 </html>

@@ -53,4 +53,4 @@ Sync is **off by default** and the app works fully without it. To enable syncing
 
 ## Tech
 
-Vanilla HTML, CSS and JavaScript in `index.html`. The Hot/Iced illustrations are embedded as base64 data URIs. Persistence is browser `localStorage`; optional cloud sync loads `@supabase/supabase-js` from a CDN. The app ships with a web manifest and app icon (`manifest.webmanifest`, `icon.png`).
+Vanilla HTML, CSS and JavaScript in `index.html`. Persistence is browser `localStorage`; optional cloud sync loads `@supabase/supabase-js` from a CDN. The app ships with a web manifest and icons (`manifest.webmanifest`, `icon.png`, `icon-hot.png`, `icon-iced.png`). A service worker (`sw.js`) makes it installable and offline-capable: the page uses a network-first strategy so it auto-updates to the latest code whenever you're online, and falls back to the cached shell when offline. Live Supabase data is never cached.
