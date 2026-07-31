@@ -191,12 +191,17 @@ function saveLog(l){localStorage.setItem(LS_L,JSON.stringify(l));touch();}
 function loadBeans(){try{const v=JSON.parse(localStorage.getItem(LS_B));if(Array.isArray(v))return v;}catch(e){}return[];}
 function saveBeans(b){localStorage.setItem(LS_B,JSON.stringify(b));touch();}
 /* Managed beans list ∪ beans already present in the log — so nothing
-   ever-logged is lost and the Beans tab seeds itself on first run. */
+   ever-logged is lost and the Beans tab seeds itself on first run.
+   Dedup is case-insensitive (and whitespace-collapsed) so look-alike
+   variants from past logs don't show twice; the managed-list spelling
+   wins since it's added first. */
+function beansKey(s){return (s||'').trim().replace(/\s+/g,' ').toLowerCase();}
 function allBeans(){
-  const set=new Set();
-  loadBeans().forEach(n=>{const s=(n||'').trim();if(s)set.add(s);});
-  loadLog().forEach(e=>{const s=(e.beans||'').trim();if(s)set.add(s);});
-  return [...set].sort((a,b)=>a.localeCompare(b));
+  const map=new Map();
+  const add=n=>{const s=(n||'').trim();if(!s)return;const k=beansKey(s);if(!map.has(k))map.set(k,s);};
+  loadBeans().forEach(add);
+  loadLog().forEach(e=>add(e.beans));
+  return [...map.values()].sort((a,b)=>a.localeCompare(b));
 }
 
 let recipes=loadRecipes();
@@ -508,7 +513,7 @@ function delPour(id,i){if(i===0)return;const r=recipes.find(x=>x.id===id);r.pour
 function beansOptions(current){
   const cur=(current||'').trim();
   const list=allBeans();
-  if(cur&&!list.includes(cur))list.unshift(cur);
+  if(cur&&!list.some(n=>beansKey(n)===beansKey(cur)))list.unshift(cur);
   let opts='<option value="">— none —</option>';
   list.forEach(n=>{opts+=`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`;});
   opts+='<option value="__new__">＋ Add new…</option>';
@@ -593,8 +598,9 @@ function viewLog(){
   const log=loadLog();
   let form='';
   if(logDraft){
+    const editing=!!logDraft.editId;
     form=`<div class="card">
-      <div class="split"><div style="font-weight:700">New log entry</div>
+      <div class="split"><div style="font-weight:700">${editing?'Edit log entry':'New log entry'}</div>
       <div class="k">${esc(logDraft.rname)} · ${logDraft.mode==='ice'?'iced':'hot'}</div></div>
       <div class="k" style="margin-bottom:12px">Auto: ${logDraft.dose?logDraft.dose+'g coffee · ':''}${logDraft.tot}g water · ${logDraft.btime} brew time</div>
       <label>Beans</label>
@@ -604,10 +610,10 @@ function viewLog(){
       <label style="margin-top:12px">Water temperature</label>
       <input id="tempIn" placeholder="e.g. 92°C" value="${esc(logDraft.temp||'')}">
       <label style="margin-top:12px">Notes</label>
-      <textarea id="noteIn" placeholder="Taste, what to change next time…"></textarea>
+      <textarea id="noteIn" placeholder="Taste, what to change next time…">${esc(logDraft.note||'')}</textarea>
       <div class="row" style="margin-top:14px">
         <button class="btn ghost" onclick="logDraft=null;render()">Cancel</button>
-        <button class="btn primary" onclick="saveEntry()">Save entry</button>
+        <button class="btn primary" onclick="saveEntry()">${editing?'Update entry':'Save entry'}</button>
       </div>
     </div>`;
   }
@@ -635,7 +641,10 @@ function viewLog(){
           &nbsp;${e.dose?esc(''+e.dose)+'g · ':''}${e.tot}g · ${esc(e.btime)}${e.temp?' · 🌡 '+esc(e.temp):''}${e.grind?' · grind '+esc(e.grind):''}
         </div>
         ${e.note?`<div class="note">${esc(e.note)}</div>`:''}
-        <button class="btn danger sm" style="margin-top:10px;width:auto;padding:6px 12px" onclick="delEntry('${e.id}')">Delete</button>
+        <div class="row" style="margin-top:10px">
+          <button class="btn ghost sm" style="width:auto;padding:6px 12px" onclick="editEntry('${e.id}')">Edit</button>
+          <button class="btn danger sm" style="width:auto;padding:6px 12px" onclick="delEntry('${e.id}')">Delete</button>
+        </div>
       </div>`;
     });
   });
@@ -705,14 +714,27 @@ function importData(input){
   rd.readAsText(f);
   input.value='';
 }
+function editEntry(id){
+  const e=loadLog().find(x=>x.id===id); if(!e)return;
+  logDraft={editId:e.id,tot:e.tot,btime:e.btime,rname:e.recipe,mode:e.mode,ice:e.ice,
+    dose:e.dose,temp:e.temp,beans:e.beans,grind:e.grind,note:e.note};
+  tab='log';render();
+  window.scrollTo(0,0);
+  setTimeout(()=>{const el=document.getElementById('beansIn');if(el)el.focus();},50);
+}
 function saveEntry(){
   const beans=document.getElementById('beansIn').value.trim();
   const grind=document.getElementById('grindIn').value.trim();
   const temp=document.getElementById('tempIn').value.trim();
   const note=document.getElementById('noteIn').value.trim();
+  const log=loadLog();
+  if(logDraft.editId){
+    const e=log.find(x=>x.id===logDraft.editId);
+    if(e){e.beans=beans;e.grind=grind;e.temp=temp;e.note=note;}
+    saveLog(log);logDraft=null;toast('Updated');render();return;
+  }
   const d=new Date();
   const date=d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-  const log=loadLog();
   log.unshift({id:'e'+Date.now(),date,beans,grind,temp,note,
     recipe:logDraft.rname,mode:logDraft.mode,ice:logDraft.ice,dose:logDraft.dose,tot:logDraft.tot,btime:logDraft.btime});
   saveLog(log);logDraft=null;toast('Logged');render();
