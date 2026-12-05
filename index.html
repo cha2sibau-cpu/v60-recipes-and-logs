@@ -1,164 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>V60 Brew</title>
 <style>
   :root{
-    --bg:#e7e7e5; --panel:#ffffff; --panel2:#f1f1ef; --line:#dcdcda;
-    --text:#0b0b0b; --muted:#6f6f6f; --accent:#ff4d00; --accent2:#c93c00;
-    --good:#127a3e; --bad:#c92a2a; --rule:#0b0b0b; --r:4px;
+    --bg:#f2f2f0; --panel:#ffffff; --panel2:#f4f4f2; --line:#e7e7e4;
+    --text:#111111; --muted:#737373; --accent:#ff4d00; --accent2:#d94000;
+    --good:#127a3e; --bad:#c92a2a; --rule:#111111; --r:10px;
+    --ease:cubic-bezier(.2,.7,.2,1); --tabh:62px;
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
   }
-  /* Mode-driven accent: default/HOT = orange, ICED = blue */
-  :root[data-mode="ice"]{ --accent:#1f6feb; --accent2:#1550b8; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{background:var(--bg)}
   html,body{margin:0;padding:0;color:var(--text);
     font-family:"Helvetica Neue",Helvetica,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
-  body{max-width:520px;margin:0 auto;padding:0 0 96px;min-height:100vh;background:var(--panel);}
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{max-width:560px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--panel);
+    padding:var(--safe-t) 0 calc(var(--tabh) + var(--safe-b) + 28px)}
   h1,h2,h3{margin:0}
-  .wrap{padding:22px 18px}
-  .title{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.02}
-  .sub{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.45}
+  button{font-family:inherit;color:inherit}
+  .tn{font-variant-numeric:tabular-nums}
+  [hidden]{display:none!important}
 
-  /* Tabs */
-  .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;
-    background:var(--panel);border-top:1px solid var(--rule);z-index:50}
-  .tabs > div{max-width:520px;margin:0 auto;width:100%;display:flex}
-  .tab{flex:1;text-align:center;padding:14px 4px 16px;color:var(--muted);
-    font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;
-    cursor:pointer;user-select:none;border-top:2px solid transparent;margin-top:-1px}
-  .tab.active{color:var(--text);border-top-color:var(--accent)}
-  .tab .ic{display:block;font-size:19px;margin-bottom:4px;filter:grayscale(1) opacity(.6)}
-  .tab.active .ic{filter:none}
+  /* ---------- screens & motion ---------- */
+  .wrap{padding:26px 20px 8px}
+  .screen.enter{animation:rise .2s var(--ease)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes pop{0%{opacity:0;transform:scale(.6)}35%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
 
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
-    padding:18px;margin-bottom:12px}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .title{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.02;margin-top:6px}
+  .sub{color:var(--muted);font-size:14px;margin-top:8px;line-height:1.5}
+  .back{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.1em;background:none;border:0;padding:6px 0;margin:-6px 0 12px;cursor:pointer}
+  .back:active{color:var(--accent)}
+  .section{margin-top:22px}
+  .section-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    padding-bottom:8px;border-bottom:2px solid var(--rule);margin-bottom:4px}
+  .section-h h3{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  .section-h .k{font-size:12px;color:var(--muted)}
+
+  /* ---------- tabs ---------- */
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.92);
+    -webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);
+    border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+  .tabs > div{max-width:560px;margin:0 auto;display:flex;height:var(--tabh)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    background:none;border:0;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;cursor:pointer;position:relative;transition:color .15s}
+  .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+    transition:transform .2s var(--ease)}
+  .tab.active{color:var(--text)}
+  .tab.active svg{stroke:var(--accent);transform:translateY(-1px)}
+  .tab::before{content:"";position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--accent);
+    transform:scaleX(0);transition:transform .2s var(--ease)}
+  .tab.active::before{transform:scaleX(1)}
+
+  /* ---------- form ---------- */
+  .field{margin-top:16px}
+  .field > label,.lab{display:block;font-size:11px;color:var(--muted);margin-bottom:7px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.1em}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid transparent;color:var(--text);
+    border-radius:var(--r);padding:13px 14px;font-size:16px;font-family:inherit;
+    transition:border-color .15s,background .15s;-webkit-appearance:none;appearance:none}
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 19px) 50%,calc(100% - 14px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+  textarea{resize:vertical;min-height:84px;line-height:1.45}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--text);background:#fff}
+  input[type=number]{font-variant-numeric:tabular-nums}
   .row{display:flex;gap:10px}
-  .row>*{flex:1}
-  label{display:block;font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:700;
-    text-transform:uppercase;letter-spacing:.09em}
-  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);
-    color:var(--text);border-radius:var(--r);padding:13px;font-size:16px;font-family:inherit}
-  textarea{resize:vertical;min-height:64px}
-  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+  .row > *{flex:1;min-width:0}
+  .hint{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.55}
+  .hint b{color:var(--text)}
+  .err{color:var(--bad);font-size:13px;margin-top:10px;line-height:1.55}
+  .linkish{background:none;border:0;padding:0;color:var(--accent);font-weight:700;font-size:13px;cursor:pointer;text-decoration:underline}
 
-  .btn{display:block;width:100%;border:none;border-radius:var(--r);padding:16px;
-    font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
-    cursor:pointer;font-family:inherit}
-  .btn.primary{background:var(--accent);color:#fff}
-  .btn.primary:active{background:var(--accent2)}
-  .btn.ghost{background:transparent;border:1px solid var(--rule);color:var(--text)}
-  .btn.sm{padding:10px 12px;font-size:11px}
-  .btn.danger{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+  /* ---------- buttons ---------- */
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid transparent;
+    border-radius:var(--r);padding:16px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    cursor:pointer;transition:transform .12s var(--ease),background .15s,opacity .15s;user-select:none}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--text);color:#fff}
+  .btn.accent{background:var(--accent);color:#fff}
+  .btn.accent:active{background:var(--accent2)}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+  .btn.danger{background:transparent;border-color:rgba(201,42,42,.35);color:var(--bad)}
+  .btn.sm{padding:10px 14px;font-size:11px;width:auto}
+  .btn[disabled]{opacity:.35;pointer-events:none}
+  .stack{display:flex;flex-direction:column;gap:10px;margin-top:22px}
 
-  .seg{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
-  .seg button{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;
-    padding:22px 16px;border-radius:var(--r);border:1px solid var(--rule);
-    background:var(--panel);color:var(--text);font-size:15px;font-weight:800;
-    text-transform:uppercase;letter-spacing:.08em;cursor:pointer}
-  .seg button.on{border-color:var(--accent);background:var(--accent);color:#fff}
-  .seg .emo{width:100%;aspect-ratio:3/2;background:#fff;border-radius:var(--r);
-    overflow:hidden;margin:0;display:flex;align-items:center;justify-content:center}
-  .seg .emo img{display:block;width:100%;height:100%;object-fit:cover}
+  /* ---------- lists & cards ---------- */
+  .card{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--r);padding:18px;margin-top:12px;transition:transform .12s var(--ease),border-color .15s}
+  button.card{cursor:pointer}
+  button.card:active{transform:scale(.99);border-color:var(--text)}
+  .card .cn{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .card .cm{font-size:13px;color:var(--muted);margin-top:6px}
+  .card .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;
+    padding:3px 10px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chip.closed,.badge.closed{border-color:var(--text);background:var(--text);color:#fff}
+  .chip.muted{color:var(--muted)}
+  .badge{display:inline-block;border:1px solid var(--text);border-radius:999px;padding:3px 10px;font-size:10px;
+    font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .badge.warn{border-color:var(--accent);color:var(--accent)}
+  .empty{color:var(--muted);padding:22px 0;font-size:14px;line-height:1.6}
 
-  .pick{display:flex;flex-direction:column;gap:10px}
-  .pick button{text-align:left;padding:18px;border-radius:var(--r);border:1px solid var(--line);
-    background:var(--panel);color:var(--text);cursor:pointer}
-  .pick button:active{border-color:var(--accent)}
-  .pick .pn{font-size:19px;font-weight:800;letter-spacing:-.01em}
-  .pick .pd{font-size:11px;color:var(--muted);margin-top:5px;text-transform:uppercase;letter-spacing:.05em}
+  /* ---------- brew setup ---------- */
+  .stat{display:flex;gap:0;margin-top:18px;border-top:2px solid var(--rule);border-bottom:1px solid var(--line)}
+  .stat > div{flex:1;padding:12px 0}
+  .stat > div + div{padding-left:14px;border-left:1px solid var(--line)}
+  .stat .v{font-size:28px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
+  .stat .v small{font-size:14px;font-weight:700}
+  .stat .l{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+  .dial{display:inline-block;color:var(--accent);font-weight:800}
+  .plist{list-style:none;margin:10px 0 0;padding:0}
+  .plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;
+    border-bottom:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums;transition:color .2s}
+  .plist li .g{font-weight:800}
+  .plist li .t{color:var(--muted)}
+  .plist li.done{color:#b8b8b8}
+  .plist li.done .g{text-decoration:line-through;font-weight:600}
+  .plist li.done .t{color:#c8c8c8}
+  .plist li.on .g,.plist li.on .t{color:var(--accent)}
+  .plist li.end{border-bottom:0;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
 
-  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.55}
-  .warnbox{background:var(--panel2);border:1px solid var(--bad);color:var(--bad);
-    padding:10px 12px;border-radius:var(--r);font-size:13px;margin-top:10px}
-
-  /* Brew display */
-  .brewhead{text-align:left;margin-bottom:10px}
-  .brewhead .bn{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.04}
-  .brewhead .bmeta{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.6}
-  .badge{display:inline-block;background:none;color:var(--text);border:1px solid var(--rule);
-    border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;margin:0 4px 4px 0;
-    text-transform:uppercase;letter-spacing:.04em}
-  .badge.ice{border-color:var(--accent);color:var(--accent)}
-  .badge.fill{background:var(--accent);color:#fff;border-color:var(--accent)}
-
-  .steps{margin-top:16px;border-top:1px solid var(--rule)}
-  .step{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
-    padding:16px 2px;border-bottom:1px solid var(--line)}
-  .step .big{font-size:42px;font-weight:800;letter-spacing:-.03em;line-height:.9;
+  /* ---------- timer ---------- */
+  .timer{display:flex;flex-direction:column;min-height:calc(100dvh - var(--tabh) - var(--safe-b) - var(--safe-t) - 28px)}
+  .timer .rn{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .sw{font-size:clamp(76px,25vw,120px);font-weight:800;letter-spacing:-.05em;line-height:.95;margin-top:10px;
     font-variant-numeric:tabular-nums}
-  .step .big .u{font-size:17px;font-weight:700;margin-left:1px}
-  .step.bloom .big{color:var(--accent)}
-  .step .meta{text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end;
+  .target{margin-top:18px;border-top:2px solid var(--rule);padding-top:14px}
+  .target.swap{animation:rise .22s var(--ease)}
+  .target .tl{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--accent)}
+  .target .tv{font-size:clamp(52px,17vw,76px);font-weight:800;letter-spacing:-.04em;line-height:1;margin-top:8px;
     font-variant-numeric:tabular-nums}
-  .step .meta .lab{font-size:10px;color:var(--accent);font-weight:800;
-    text-transform:uppercase;letter-spacing:.12em}
-  .step .meta .rt{font-size:16px;font-weight:700}
-  .step .meta .add{font-size:12px;color:var(--muted)}
-
-  /* Draw-down / finish time — pinned at the very bottom of the brew */
-  .drawdown{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
-    margin:18px 0 6px;padding-top:16px;border-top:2px solid var(--rule)}
-  .drawdown .dlabel{font-size:11px;color:var(--accent);font-weight:800;
-    text-transform:uppercase;letter-spacing:.12em}
-  .drawdown .dtime{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:.9;
+  .target .tv small{font-size:22px;font-weight:700;letter-spacing:0}
+  .target .td{font-size:15px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+  .target .td b{color:var(--text)}
+  .bar{height:4px;background:var(--panel2);border-radius:2px;margin-top:14px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:2px;transition:width .25s linear}
+  .timer .actions{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;gap:10px}
+  .countdown{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:calc(100dvh - var(--tabh) - var(--safe-b) - var(--safe-t) - 60px);text-align:center}
+  .countdown .cd{font-size:clamp(140px,48vw,220px);font-weight:800;letter-spacing:-.05em;line-height:1;
+    color:var(--accent);animation:pop .9s var(--ease);font-variant-numeric:tabular-nums}
+  .done-big{font-size:clamp(64px,20vw,96px);font-weight:800;letter-spacing:-.05em;line-height:1;margin-top:10px;
     font-variant-numeric:tabular-nums}
 
-  .grouphead{display:flex;align-items:center;justify-content:space-between;gap:10px;
-    margin:20px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--rule)}
-  .grouphead:first-child{margin-top:4px}
-  .grouphead .gn{font-size:16px;font-weight:800;letter-spacing:-.01em}
-  .grouphead .gc{display:inline-block;min-width:20px;text-align:center;background:var(--panel2);
-    border:1px solid var(--line);border-radius:999px;padding:1px 7px;font-size:11px;
-    font-weight:700;color:var(--muted);margin-left:4px}
-  .logitem{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
-    padding:16px;margin-bottom:12px}
-  .logitem .lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  .logitem .beans{font-size:18px;font-weight:800;letter-spacing:-.01em}
-  .logitem .date{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
-  .logitem .meta{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7}
-  .logitem .note{font-size:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);line-height:1.5}
-  .tagr{display:inline-block;background:none;border:1px solid var(--rule);color:var(--text);
-    border-radius:999px;padding:1px 8px;font-size:10px;font-weight:700;margin-right:5px;
-    text-transform:uppercase;letter-spacing:.05em}
-  .tagi{border-color:var(--accent);color:var(--accent)}
+  /* ---------- recipe editor ---------- */
+  .steprow{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center;margin-top:8px}
+  .steprow input{padding:11px 12px}
+  .steprow .hdr{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .tog{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 10px;border-radius:var(--r);
+    border:1px solid var(--line);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);cursor:pointer;background:none;transition:background .15s,color .15s,border-color .15s;white-space:nowrap}
+  .tog.on{background:var(--text);border-color:var(--text);color:#fff}
+  .xbtn{width:44px;height:44px;border-radius:var(--r);border:1px solid var(--line);background:none;color:var(--muted);
+    font-size:20px;line-height:1;cursor:pointer}
+  .xbtn[disabled]{opacity:.25}
 
-  .empty{text-align:left;color:var(--muted);padding:22px 2px;font-size:14px;line-height:1.6;
-    border-top:1px solid var(--rule)}
-  .backlink{color:var(--muted);font-size:11px;cursor:pointer;font-weight:700;display:inline-block;
-    margin-bottom:14px;text-transform:uppercase;letter-spacing:.09em}
-  .backlink:active{color:var(--accent)}
-  .pourrow{display:flex;gap:8px;margin-bottom:8px;align-items:center}
-  .pourrow input{padding:10px}
-  .pourrow .x{flex:0 0 auto;width:40px;color:var(--bad);background:transparent;
-    border:1px solid var(--line);border-radius:var(--r);font-size:18px;cursor:pointer}
-  .split{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
-  .k{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-  .toast{position:fixed;bottom:108px;left:50%;transform:translateX(-50%);
-    background:var(--accent);color:#fff;padding:11px 20px;border-radius:var(--r);
-    font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.08em;
-    opacity:0;transition:opacity .25s;z-index:99;pointer-events:none}
-  .toast.show{opacity:1}
+  /* ---------- grinder ---------- */
+  .zero{display:flex;align-items:baseline;gap:12px;margin-top:20px;padding-top:14px;border-top:2px solid var(--rule)}
+  .zero .v{font-size:clamp(72px,24vw,112px);font-weight:800;letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
+  .hist{list-style:none;margin:0;padding:0}
+  .hist li{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;
+    font-variant-numeric:tabular-nums}
+  .hist li span:first-child{color:var(--muted)}
+
+  /* ---------- log ---------- */
+  .grp{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:26px;
+    padding-bottom:8px;border-bottom:2px solid var(--rule)}
+  .grp .gn{font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .grp .gc{color:var(--muted);font-weight:600;margin-left:6px;font-size:14px}
+  .entry{padding:16px 0;border-bottom:1px solid var(--line)}
+  .entry .eh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .entry .er{font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .entry .ed{font-size:12px;color:var(--muted);white-space:nowrap}
+  .entry .note{font-size:14px;margin-top:10px;line-height:1.5;white-space:pre-wrap}
+  .entry .ea{display:flex;gap:8px;margin-top:12px}
+  details.sheet{margin-top:30px;border-top:2px solid var(--rule)}
+  details.sheet summary{list-style:none;cursor:pointer;padding:14px 0;font-size:12px;font-weight:800;letter-spacing:.12em;
+    text-transform:uppercase;display:flex;justify-content:space-between}
+  details.sheet summary::-webkit-details-marker{display:none}
+  details.sheet summary::after{content:"+";font-size:18px;line-height:1;transition:transform .2s var(--ease)}
+  details.sheet[open] summary::after{transform:rotate(45deg)}
+  details.sheet .inner{animation:fade .2s}
+
+  .toast{position:fixed;left:50%;bottom:calc(var(--tabh) + var(--safe-b) + 16px);transform:translate(-50%,8px);
+    background:var(--text);color:#fff;padding:11px 18px;border-radius:999px;font-weight:700;font-size:13px;
+    opacity:0;transition:opacity .2s,transform .2s var(--ease);z-index:99;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (min-width:600px){ body{margin-top:24px;margin-bottom:24px;border-radius:16px;min-height:auto} }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
 </style>
 </head>
 <body>
 
 <div id="app"></div>
 
-<div class="tabs"><div>
-  <div class="tab active" data-tab="brew" onclick="go('brew')"><span class="ic">☕</span>Brew</div>
-  <div class="tab" data-tab="recipes" onclick="go('recipes')"><span class="ic">📋</span>Recipes</div>
-  <div class="tab" data-tab="beans" onclick="go('beans')"><span class="ic">🫘</span>Beans</div>
-  <div class="tab" data-tab="log" onclick="go('log')"><span class="ic">📓</span>Log</div>
-</div></div>
-<div class="toast" id="toast"></div>
+<nav class="tabs"><div>
+  <button class="tab" data-tab="brew" onclick="go('brew')"><svg viewBox="0 0 24 24"><path d="M5 9h12v4a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H16.5"/><path d="M9 3.5v2.5M13 3.5v2.5"/><path d="M4 21h15"/></svg>Brew</button>
+  <button class="tab" data-tab="recipes" onclick="go('recipes')"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3.5"/></svg>Resep</button>
+  <button class="tab" data-tab="beans" onclick="go('beans')"><svg viewBox="0 0 24 24"><path d="M15.5 4.2c3 1.7 3.6 6.4 1.3 10.4s-6.6 5.9-9.6 4.2-3.6-6.4-1.3-10.4 6.6-5.9 9.6-4.2z"/><path d="M15.5 4.2c-2.3 3-1.2 6.2-3.5 8.8s-5.2 3-4.8 6.6"/></svg>Beans</button>
+  <button class="tab" data-tab="grinder" onclick="go('grinder')"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.2-3.2"/><path d="M12 2.5v3M12 5.5h0"/><circle cx="12" cy="13" r="1"/></svg>Grinder</button>
+  <button class="tab" data-tab="log" onclick="go('log')"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg>Log</button>
+</div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script id="core">
@@ -244,14 +306,13 @@ function validateRecipe(r){
    (Settings → API). The anon key is public by design; safe to
    commit. Leave blank to run the app purely offline/local.
    ============================================================ */
-const SUPABASE_URL='https://ebmeahmnszmjulkxdilt.supabase.co';        // e.g. 'https://abcdefgh.supabase.co'
-const SUPABASE_ANON_KEY='sb_publishable_hLYoduNAKnmDK_uMGgK9_g_2FiCzxjA';   // e.g. 'eyJhbGciOi...'
+const SUPABASE_URL='https://ebmeahmnszmjulkxdilt.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_hLYoduNAKnmDK_uMGgK9_g_2FiCzxjA';
 
 /* ---------- storage ---------- */
-const LS_R='v60_recipes_v2', LS_L='v60_log_v1', LS_B='v60_beans_v1',
-      LS_SYNC='v60_sync_v1', LS_TS='v60_updated_at_v1';
-const ICON_HOT='icon-hot.png', ICON_ICE='icon-iced.png';
-const DEFAULT_RECIPES=[
+const LS_R='v60_recipes_v3', LS_R2='v60_recipes_v2', LS_L='v60_log_v1', LS_B='v60_beans_v1',
+      LS_G='v60_grinder_v1', LS_AB='v60_active_brew_v1', LS_SYNC='v60_sync_v1', LS_TS='v60_updated_at_v1';
+const DEFAULT_RECIPES_V2=[
   {id:'r1',name:'Tetsu Katsuya Hybrid Switch',coffee:20,recTemp:'92°C',stop:'3:30',pours:[
     {time:'0:00',g:50},{time:'0:40',g:120},{time:'1:30',g:200},{time:'2:00',g:300}]},
   {id:'r2',name:'Tetsu Katsuya 10 Pours',coffee:20,recTemp:'90°C',stop:'3:30',pours:[
@@ -261,37 +322,54 @@ const DEFAULT_RECIPES=[
   {id:'r3',name:'Lance Hendrick',coffee:20,recTemp:'90–93°C (light–med) · below 90°C (dark)',stop:'2:30',pours:[
     {time:'0:00',g:30},{time:'0:30',g:60},{time:'1:00',g:300}]},
 ];
-function loadRecipes(){try{const v=JSON.parse(localStorage.getItem(LS_R));if(Array.isArray(v)&&v.length)return v;}catch(e){}return JSON.parse(JSON.stringify(DEFAULT_RECIPES));}
+function readJSON(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function loadRecipes(){
+  const v3=readJSON(LS_R); if(Array.isArray(v3)&&v3.length)return v3.map(asV3);
+  const v2=readJSON(LS_R2);
+  const src=(Array.isArray(v2)&&v2.length)?v2:DEFAULT_RECIPES_V2;
+  const m=src.map(asV3);
+  localStorage.setItem(LS_R,JSON.stringify(m));   // one-time migration; v2 key is kept
+  return m;
+}
 function saveRecipes(r){localStorage.setItem(LS_R,JSON.stringify(r));touch();}
-function loadLog(){try{const v=JSON.parse(localStorage.getItem(LS_L));if(Array.isArray(v))return v;}catch(e){}return[];}
+function loadLog(){const v=readJSON(LS_L);return Array.isArray(v)?v:[];}
 function saveLog(l){localStorage.setItem(LS_L,JSON.stringify(l));touch();}
-function loadBeans(){try{const v=JSON.parse(localStorage.getItem(LS_B));if(Array.isArray(v))return v;}catch(e){}return[];}
+function loadBeans(){const v=readJSON(LS_B);return Array.isArray(v)?v:[];}
 function saveBeans(b){localStorage.setItem(LS_B,JSON.stringify(b));touch();}
-/* Managed beans list ∪ beans already present in the log — so nothing
-   ever-logged is lost and the Beans tab seeds itself on first run.
-   Dedup is case-insensitive (and whitespace-collapsed) so look-alike
-   variants from past logs don't show twice; the managed-list spelling
-   wins since it's added first. */
-function beansKey(s){return (s||'').trim().replace(/\s+/g,' ').toLowerCase();}
+function loadGrinder(){const g=normalizeBlob({grinder:readJSON(LS_G)}).grinder;return g||{zero:null,history:[]};}
+function setGrinderZero(n){
+  const g=loadGrinder(); g.zero=n; g.history.unshift({zero:n,at:new Date().toISOString()});
+  localStorage.setItem(LS_G,JSON.stringify(g)); touch();
+}
+function blob(){return {recipes:loadRecipes(),log:loadLog(),beans:loadBeans(),grinder:loadGrinder(),v:4};}
+/* Write a backup/sync blob into storage. Parts missing from older blobs are left alone. */
+function applyBlob(o){
+  const n=normalizeBlob(o);
+  if(n.recipes)localStorage.setItem(LS_R,JSON.stringify(n.recipes));
+  if(o&&Array.isArray(o.log))localStorage.setItem(LS_L,JSON.stringify(n.log));
+  if(o&&Array.isArray(o.beans))localStorage.setItem(LS_B,JSON.stringify(n.beans));
+  if(n.grinder)localStorage.setItem(LS_G,JSON.stringify(n.grinder));
+  recipes=loadRecipes();
+}
+/* Managed beans list ∪ beans already present in the log; case-insensitive dedupe. */
 function allBeans(){
   const map=new Map();
   const add=n=>{const s=(n||'').trim();if(!s)return;const k=beansKey(s);if(!map.has(k))map.set(k,s);};
-  loadBeans().forEach(add);
-  loadLog().forEach(e=>add(e.beans));
+  loadBeans().forEach(add); loadLog().forEach(e=>add(e.beans));
   return [...map.values()].sort((a,b)=>a.localeCompare(b));
 }
 
 let recipes=loadRecipes();
 let tab='brew';
-/* brew session state */
-let S={mode:null,ice:0,recipeId:null,dose:null,temp:'',beans:'',grind:''};
 
-/* ---------- cloud sync (local-first, passphrase-gated) ----------
-   localStorage stays the source of truth; Supabase holds one JSON
-   blob per "space" (space = sha256 of the passphrase). Sync is
-   whole-blob last-write-wins by updated_at. */
+/* ---------- active brew (survives tab switches and reloads) ---------- */
+let B=readJSON(LS_AB)||{stage:'pick'};
+function saveB(){localStorage.setItem(LS_AB,JSON.stringify(B));}
+function resetBrew(){B={stage:'pick'};saveB();wakeOff();}
+
+/* ---------- cloud sync (local-first, passphrase-gated) ---------- */
 let sb=null, syncCfg={pass:'',space:''}, syncStat='', syncStatAt='', pushT=null;
-try{const s=JSON.parse(localStorage.getItem(LS_SYNC));if(s&&s.space)syncCfg=s;}catch(e){}
+{const s=readJSON(LS_SYNC);if(s&&s.space)syncCfg=s;}
 const cloudConfigured=()=>!!(SUPABASE_URL&&SUPABASE_ANON_KEY);
 function nowHM(){return new Date().toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});}
 function localTS(){return localStorage.getItem(LS_TS)||'';}
@@ -311,12 +389,12 @@ function ensureClient(){
   return sb;
 }
 function syncStatLabel(){
-  if(!cloudConfigured())return 'Cloud not configured — see README';
-  if(!syncCfg.space)return 'Off — enter a passphrase to sync';
-  if(syncStat==='connecting')return 'Syncing…';
-  if(syncStat==='offline')return 'Offline — will retry';
-  if(syncStat==='synced')return 'Synced'+(syncStatAt?' · '+syncStatAt:'');
-  return 'Connected';
+  if(!cloudConfigured())return 'Cloud belum dikonfigurasi — lihat README';
+  if(!syncCfg.space)return 'Mati — isi passphrase untuk sync';
+  if(syncStat==='connecting')return 'Menyinkronkan…';
+  if(syncStat==='offline')return 'Offline — akan dicoba lagi';
+  if(syncStat==='synced')return 'Tersinkron'+(syncStatAt?' · '+syncStatAt:'');
+  return 'Terhubung';
 }
 function setSyncStat(s){syncStat=s;if(s==='synced')syncStatAt=nowHM();
   const el=document.getElementById('syncStat');if(el)el.textContent=syncStatLabel();}
@@ -324,9 +402,8 @@ function pushDebounced(){if(!ensureClient()||!syncCfg.space)return;
   clearTimeout(pushT);setSyncStat('connecting');pushT=setTimeout(push,800);}
 async function push(){
   if(!ensureClient()||!syncCfg.space)return;
-  const data={recipes:loadRecipes(),log:loadLog(),beans:loadBeans(),v:3};
   const updated_at=localTS()||new Date().toISOString();
-  try{const {error}=await sb.from('v60_state').upsert({space:syncCfg.space,data,updated_at});
+  try{const {error}=await sb.from('v60_state').upsert({space:syncCfg.space,data:blob(),updated_at});
     if(error)throw error;setSyncStat('synced');}catch(e){setSyncStat('offline');}
 }
 async function pull(){
@@ -338,486 +415,651 @@ async function pull(){
     if(!row){if(localTS())await push();else setSyncStat('synced');return;}
     const rTS=row.updated_at||'',lTS=localTS();
     if(!lTS||new Date(rTS)>new Date(lTS)){
-      const d=row.data||{};
-      if(Array.isArray(d.recipes)&&d.recipes.length)localStorage.setItem(LS_R,JSON.stringify(d.recipes));
-      if(Array.isArray(d.log))localStorage.setItem(LS_L,JSON.stringify(d.log));
-      if(Array.isArray(d.beans))localStorage.setItem(LS_B,JSON.stringify(d.beans));
-      localStorage.setItem(LS_TS,rTS);recipes=loadRecipes();
-      setSyncStat('synced');render();return;
+      applyBlob(row.data||{}); localStorage.setItem(LS_TS,rTS);
+      setSyncStat('synced'); requestRender(); return;
     }
     if(new Date(lTS)>new Date(rTS))await push();else setSyncStat('synced');
   }catch(e){setSyncStat('offline');}
 }
 async function connectSync(){
-  const pass=(document.getElementById('syncPass')&&document.getElementById('syncPass').value||'').trim();
-  if(!pass){toast('Enter a passphrase');return;}
-  if(!cloudConfigured()){toast('Cloud not configured');return;}
-  if(!ensureClient()){toast('Supabase not loaded');return;}
+  const el=document.getElementById('syncPass'); const pass=(el&&el.value||'').trim();
+  if(!pass){toast('Isi passphrase dulu');return;}
+  if(!cloudConfigured()){toast('Cloud belum dikonfigurasi');return;}
+  if(!ensureClient()){toast('Supabase belum termuat');return;}
   const space=await computeSpace(pass);
   syncCfg={pass,space};localStorage.setItem(LS_SYNC,JSON.stringify(syncCfg));
-  await pull();toast('Sync on');render();
+  await pull();toast('Sync aktif');render();
 }
 function disconnectSync(){syncCfg={pass:'',space:''};localStorage.removeItem(LS_SYNC);
-  setSyncStat('');toast('Sync off');render();}
-function syncNow(){if(!syncCfg.space){toast('Not connected');return;}pull();}
+  setSyncStat('');toast('Sync mati');render();}
+function syncNow(){if(!syncCfg.space){toast('Belum terhubung');return;}pull();}
 function initSync(){if(ensureClient()&&syncCfg.space)pull();}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncCfg.space)pull();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(syncCfg.space)pull();
+  if(B.stage==='run'||B.stage==='countdown')wakeOn();
+});
 window.addEventListener('online',()=>{if(syncCfg.space)pull();});
 
 /* ---------- helpers ---------- */
-function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function total(r){return r.pours.length?r.pours[r.pours.length-1].g:0;}
-function brewTime(r){return r.pours.length?r.pours[r.pours.length-1].time:'—';}
-function finishTime(r){return (r.stop&&r.stop.trim())?r.stop:brewTime(r);}
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1500);}
-
-/* dose scaling: scale whole recipe by dose/recipeDose (keeps ratio).
-   iced scaling: bloom fixed, rest scaled proportionally to hit (scaledTotal - ice) */
-function computeSteps(r,ice,dose){
-  const factor=(dose&&r.coffee)?dose/r.coffee:1;
-  const scaled=r.pours.map(p=>({time:p.time,g:p.g*factor}));
-  const orig=scaled.length?scaled[scaled.length-1].g:0;
-  const bloom=scaled.length?scaled[0].g:0;
-  const newTotal=Math.max(bloom,orig-(ice||0));
-  const denom=orig-bloom;
-  return scaled.map((p,i)=>{
-    let g=p.g;
-    if(ice>0 && i>0){
-      g = denom>0 ? bloom+(p.g-bloom)*(newTotal-bloom)/denom : newTotal;
-    }
-    return {time:p.time,g:Math.round(g)};
-  });
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function r1(x){return Math.round(x*10)/10;}
+function fmtRatio(x){return x?('1:'+r1(x)):'—';}
+let toastT=null;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600);}
+function lastAttempt(name){return loadLog().find(x=>x.recipe===name)||null;}
+function fmtDate(e){
+  if(e.at){try{return new Date(e.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}catch(x){}}
+  return e.date||'';
 }
+function parseClicks(v){const n=parseInt(String(v).trim(),10);return isNaN(n)?null:n;}
+
+/* ---------- wake lock (keep the screen on while brewing) ---------- */
+let wl=null;
+async function wakeOn(){
+  try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;});}}catch(e){wl=null;}
+}
+function wakeOff(){try{if(wl)wl.release();}catch(e){}wl=null;}
 
 /* ---------- router ---------- */
-function go(t){tab=t;S=(t==='brew')?{mode:null,ice:0,recipeId:null,dose:null,temp:'',beans:'',grind:''}:S;render();}
+let lastViewKey='', pendingRender=false;
+function viewKey(){
+  if(tab==='brew')return 'brew/'+B.stage;
+  if(tab==='recipes')return 'recipes/'+(editDraft?'edit':'list');
+  return tab+(tab==='log'&&logDraft?'/form':'');
+}
+function go(t){
+  if(tab==='recipes'&&t!=='recipes'&&editDraft&&!confirmLeaveEditor())return;
+  tab=t;render();window.scrollTo(0,0);
+}
+function isBusy(){
+  const a=document.activeElement;
+  return !!(logDraft||editDraft||B.stage==='countdown'||B.stage==='run'||
+    (a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+}
+/* Background sync never wipes a form in progress: render waits until it closes. */
+function requestRender(){if(isBusy())pendingRender=true;else render();}
 function render(){
-  document.documentElement.dataset.mode=S.mode||'';  // HOT→orange (default), ICED→blue
+  pendingRender=false;
   document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab));
-  const app=document.getElementById('app');
-  if(tab==='brew')app.innerHTML=viewBrew();
-  else if(tab==='recipes')app.innerHTML=viewRecipes();
-  else if(tab==='beans')app.innerHTML=viewBeans();
-  else app.innerHTML=viewLog();
+  let html;
+  if(tab==='brew')html=viewBrew();
+  else if(tab==='recipes')html=viewRecipes();
+  else if(tab==='beans')html=viewBeans();
+  else if(tab==='grinder')html=viewGrinder();
+  else html=viewLog();
+  const k=viewKey();
+  document.getElementById('app').innerHTML=`<div class="screen${k!==lastViewKey?' enter':''}">${html}</div>`;
+  lastViewKey=k;
+  ensureTicker();
 }
+document.addEventListener('focusout',()=>{setTimeout(()=>{if(pendingRender&&!isBusy())render();},0);});
 
-/* ---------- BREW ---------- */
+/* ================= BREW ================= */
+function curRecipe(){return recipes.find(x=>x.id===B.recipeId)||null;}
+function ratioOptions(r,cur){
+  const set=new Set();for(let x=12;x<=18;x+=.5)set.add(r1(x));
+  set.add(r1(recipeRatio(r)));if(cur)set.add(r1(cur));
+  return [...set].filter(x=>x>0).sort((a,b)=>a-b)
+    .map(x=>`<option value="${x}"${r1(cur)===x?' selected':''}>1:${x}${x===r1(recipeRatio(r))?' · resep':''}</option>`).join('');
+}
 function viewBrew(){
-  // step 4: brew display
-  if(S.mode && S.recipeId){
-    const r=recipes.find(x=>x.id===S.recipeId);
-    if(!r){S.recipeId=null;return viewBrew();}
-    if(S.dose==null)S.dose=r.coffee;
-    const steps=computeSteps(r,S.mode==='ice'?S.ice:0,S.dose);
-    const tot=steps[steps.length-1]?.g||0;
-    const ratio=(S.dose>0)?tot/S.dose:0;
-    const la=lastAttempt(r.name);
-    let rows='';
-    steps.forEach((s,i)=>{
-      const add = i===0? s.g : s.g-steps[i-1].g;
-      rows+=`<div class="step ${i===0?'bloom':''}">
-        <div class="big">${s.g}<span class="u">g</span></div>
-        <div class="meta">
-          ${i===0?'<span class="lab">Bloom</span>':''}
-          <span class="rt">${s.time}</span>
-          <span class="add">+${add}g</span>
-        </div></div>`;
-    });
-    const tempHint=[
-      r.recTemp?`Recommended: <b style="color:var(--text)">${esc(r.recTemp)}</b>`:'',
-      (la&&la.temp)?`Your last: <b style="color:var(--text)">${esc(la.temp)}</b> · ${esc(la.date)}`:'',
-      (la&&la.note)?`Last note: ${esc(la.note)}`:''
-    ].filter(Boolean).join('<br>') || 'No temperature history yet — add a recommendation in the recipe editor.';
-    return `<div class="wrap">
-      <span class="backlink" onclick="go('brew')">‹ Start over</span>
-      <div class="brewhead">
-        <div class="bn">${esc(r.name)}</div>
-        <div class="bmeta">
-          <span class="badge">${S.dose}g coffee</span>
-          <span class="badge ${S.mode==='ice'?'ice':''}">${S.mode==='ice'?'Iced':'Hot'}</span>
-          ${S.mode==='ice'?`<span class="badge ice">${S.ice}g ice</span>`:''}
-          ${ratio?`<span class="badge fill">1:${ratio.toFixed(ratio%1?1:0)}</span>`:''}
-        </div>
-        <div class="bmeta" style="margin-top:8px">Pour to <b style="color:var(--text)">${tot}g</b> water · finish ~<b style="color:var(--text)">${finishTime(r)}</b></div>
-      </div>
-      <div class="card">
-        <label>Coffee dose (g) — scales the whole recipe, ratio stays the same</label>
-        <input type="number" inputmode="decimal" value="${S.dose}" onchange="setDose(this.value)">
-      </div>
-      <div class="card">
-        <label>Water temperature</label>
-        <input id="brewTempIn" placeholder="e.g. 92°C" value="${esc(S.temp)}" oninput="S.temp=this.value">
-        <div class="hint">${tempHint}</div>
-      </div>
-      <div class="card">
-        <label>Beans</label>
-        <select id="brewBeansIn" onchange="brewBeansChange(this)">${beansOptions(S.beans)}</select>
-        <div class="hint">Manage the list in the Beans tab. Pick “＋ Add new…” to add one on the fly.</div>
-      </div>
-      <div class="card">
-        <label>Grind size</label>
-        <input id="brewGrindIn" placeholder="e.g. 22 clicks / medium-fine" value="${esc(S.grind)}" oninput="S.grind=this.value">
-      </div>
-      <div class="steps">${rows}</div>
-      <div class="drawdown">
-        <span class="dlabel">Draw down · finish</span>
-        <span class="dtime">${esc(finishTime(r))}</span>
-      </div>
-      <button class="btn primary" onclick="openLog()" style="margin-top:6px">＋ Log this brew</button>
-    </div>`;
-  }
-  // step 3: pick recipe
-  if(S.mode && !(S.mode==='ice' && S.ice<=0 && !S._iceSet)){
-    if(S.mode==='ice' && !S._iceSet){ /* fall through to ice step handled below */ }
-  }
-  // step 2: ice amount (only if iced and not yet set)
-  if(S.mode==='ice' && !S._iceSet){
-    return `<div class="wrap">
-      <span class="backlink" onclick="S.mode=null;render()">‹ Back</span>
-      <div class="title">How much ice?</div>
-      <div class="sub">Subtracted from total water. Bloom stays the same; later pours scale down.</div>
-      <div class="card" style="margin-top:14px">
-        <label>Ice in server (grams)</label>
-        <input id="iceIn" type="number" inputmode="numeric" placeholder="e.g. 120" value="${S.ice||''}">
-        <button class="btn primary" style="margin-top:14px" onclick="setIce()">Continue</button>
-      </div>
-    </div>`;
-  }
-  // step 3: pick recipe (mode set; hot, or ice with amount set)
-  if(S.mode){
-    let list='';
-    recipes.forEach(r=>{
-      const t=S.mode==='ice'?total(r)-S.ice:total(r);
-      list+=`<button onclick="pickRecipe('${r.id}')">
-        <div class="pn">${esc(r.name)}</div>
-        <div class="pd">${r.coffee}g coffee · ${t}g water · ${finishTime(r)}</div></button>`;
-    });
-    return `<div class="wrap">
-      <span class="backlink" onclick="${S.mode==='ice'?"S._iceSet=false":"S.mode=null"};render()">‹ Back</span>
-      <div class="title">Pick a recipe</div>
-      <div class="sub">${S.mode==='ice'?`Iced · ${S.ice}g ice`:'Hot'}</div>
-      <div class="pick" style="margin-top:14px">${list}</div>
-    </div>`;
-  }
-  // step 1: hot / iced
+  if(B.stage==='countdown')return viewCountdown();
+  if(B.stage==='run')return viewRun();
+  if(B.stage==='done')return viewDone();
+  const r=curRecipe();
+  if(B.stage==='setup'&&r)return viewSetup(r);
+  // pick
+  const cards=recipes.map((r,i)=>`<button class="card" onclick="pickRecipe(${i})">
+      <div class="ch"><div class="cn">${esc(r.name)}</div>${r.needsCheck?'<span class="badge warn">Perlu dicek</span>':''}</div>
+      <div class="cm tn">${r1(r.coffee)} g · ${recipeTotal(r)} g air · ${fmtRatio(recipeRatio(r))}${r.drawdown?' · selesai ~'+esc(r.drawdown):''}</div>
+    </button>`).join('');
   return `<div class="wrap">
-    <div class="title">New brew</div>
-    <div class="sub">Choose how you're brewing today.</div>
-    <div class="seg" style="margin-top:16px">
-      <button onclick="S.mode='hot';render()"><span class="emo"><img src="${ICON_HOT}" alt=""></span>Hot</button>
-      <button onclick="S.mode='ice';S._iceSet=false;render()"><span class="emo"><img src="${ICON_ICE}" alt=""></span>Iced</button>
-    </div>
-    <div class="hint">Hot uses the full recipe. Iced subtracts your ice weight from the total water — bloom stays fixed and the remaining pours scale down proportionally.</div>
+    <div class="eyebrow">Brew baru</div>
+    <div class="title">Pilih resep</div>
+    ${cards||'<div class="empty">Belum ada resep. Tambahkan di tab Resep.</div>'}
   </div>`;
 }
-function setIce(){
-  const v=parseInt(document.getElementById('iceIn').value||'0',10);
-  S.ice=isNaN(v)?0:v; S._iceSet=true; render();
+function pickRecipe(i){
+  const r=recipes[i]; if(!r)return;
+  const la=lastAttempt(r.name);
+  B={stage:'setup',recipeId:r.id,dose:r.coffee,ratio:r1(recipeRatio(r)),
+     temp:(la&&la.temp)||'',beans:'',
+     grindClicks:(r.grind!=null)?r.grind:((la&&la.grindClicks!=null)?la.grindClicks:null)};
+  saveB();render();window.scrollTo(0,0);
 }
-function lastAttempt(name){
-  const e=loadLog().find(x=>x.recipe===name);
-  return e?{temp:e.temp||'',note:e.note||'',date:e.date||'',dose:e.dose}:null;
+function grindHintHTML(clicks){
+  const z=loadGrinder().zero;
+  if(z==null)return `Nol grinder belum diset. <button class="linkish" onclick="go('grinder')">Set nol di tab Grinder</button>`;
+  if(clicks==null)return `Nol saat ini: <b>${z}</b>`;
+  return `Putar dial ke <span class="dial tn">${dialFor(clicks,z)}</span> <span class="tn">(nol: ${z})</span>`;
 }
-function pickRecipe(id){
-  const r=recipes.find(x=>x.id===id); if(!r)return;
-  S.recipeId=id; S.dose=r.coffee;
-  const la=lastAttempt(r.name); S.temp=(la&&la.temp)?la.temp:'';
-  render();
+function viewSetup(r){
+  const steps=scaleSteps(r,B.dose,B.ratio), tot=steps.length?steps[steps.length-1].g:0;
+  const la=lastAttempt(r.name);
+  const tempHint=[
+    r.recTemp?`Rekomendasi: <b>${esc(r.recTemp)}</b>`:'',
+    (la&&la.temp)?`Terakhir: <b>${esc(la.temp)}</b> · ${esc(fmtDate(la))}`:'',
+    (la&&la.note)?`Catatan terakhir: ${esc(la.note)}`:''
+  ].filter(Boolean).join('<br>');
+  return `<div class="wrap">
+    <button class="back" onclick="B.stage='pick';saveB();render()">‹ Ganti resep</button>
+    <div class="eyebrow">Setup</div>
+    <div class="title">${esc(r.name)}</div>
+    ${r.needsCheck?'<div class="hint"><span class="badge warn">Perlu dicek</span> Batas waktu tahap terakhir belum pasti — cek di tab Resep.</div>':''}
+    <div class="stat">
+      <div><div class="v tn">${r1(B.dose)}<small> g</small></div><div class="l">Kopi</div></div>
+      <div><div class="v tn">${fmtRatio(B.ratio)}</div><div class="l">Ratio</div></div>
+      <div><div class="v tn">${tot}<small> g</small></div><div class="l">Air</div></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Dose (g)</label>
+        <input type="number" inputmode="decimal" step="0.1" value="${r1(B.dose)}" onchange="setDose(this.value)"></div>
+      <div class="field"><label>Ratio</label>
+        <select onchange="setRatio(this.value)">${ratioOptions(r,B.ratio)}</select></div>
+    </div>
+    <div class="field"><label>Grind — klik dari nol</label>
+      <input type="number" inputmode="numeric" placeholder="mis. 17" value="${B.grindClicks==null?'':B.grindClicks}" oninput="setGrind(this.value)">
+      <div class="hint" id="grindHint">${grindHintHTML(B.grindClicks)}</div></div>
+    <div class="field"><label>Suhu air</label>
+      <input placeholder="mis. 92°C" value="${esc(B.temp)}" oninput="B.temp=this.value;saveB()">
+      ${tempHint?`<div class="hint">${tempHint}</div>`:''}</div>
+    <div class="field"><label>Beans</label>
+      <select onchange="brewBeansChange(this)">${beansOptions(B.beans)}</select></div>
+    <div class="section">
+      <div class="section-h"><h3>Tahap</h3><span class="k">tuang sampai · sebelum</span></div>
+      <ul class="plist">${stepsListHTML(steps,-1,r.drawdown)}</ul>
+    </div>
+    <div class="stack"><button class="btn accent" onclick="startBrew()">Mulai brew</button></div>
+  </div>`;
 }
-function setDose(v){const n=parseFloat(v); if(!isNaN(n)&&n>0)S.dose=n; render();}
+function stepsListHTML(steps,activeIdx,drawdown){
+  const anyClosed=steps.some(s=>s.closed);
+  return steps.map((s,i)=>`<li id="st${i}" class="${i<activeIdx?'done':''}${i===activeIdx?' on':''}">
+      <span><span class="g">${s.g} g</span>${s.closed?' <span class="chip closed">Switch tutup</span>':''}</span>
+      <span class="t">${s.by?'sebelum '+esc(s.by):'—'}</span></li>`).join('')
+    +`<li id="stEnd" class="end${activeIdx>=steps.length?' on':''}"><span>${anyClosed?'Release · draw-down':'Draw-down'}</span><span class="t">${drawdown?'target '+esc(drawdown):''}</span></li>`;
+}
+function setDose(v){const n=parseNum(v);if(n)B.dose=n;saveB();render();}
+function setRatio(v){const n=parseNum(v);if(n)B.ratio=n;saveB();render();}
+function setGrind(v){B.grindClicks=parseClicks(v);saveB();
+  const h=document.getElementById('grindHint');if(h)h.innerHTML=grindHintHTML(B.grindClicks);}
+function startBrew(){
+  const r=curRecipe(); if(!r)return;
+  const steps=scaleSteps(r,B.dose,B.ratio);
+  Object.assign(B,{stage:'countdown',cdAt:Date.now(),steps,rname:r.name,ddTarget:r.drawdown||'',
+    tot:steps.length?steps[steps.length-1].g:0,startedAt:null,ddActual:null});
+  saveB();wakeOn();render();window.scrollTo(0,0);
+}
+function viewCountdown(){
+  const n=Math.max(1,3-Math.floor((Date.now()-B.cdAt)/1000));
+  return `<div class="wrap"><div class="countdown">
+    <div class="eyebrow">${esc(B.rname)}</div>
+    <div class="cd tn" id="cdNum">${n}</div>
+    <div class="sub">Siap-siap tuang…</div>
+    <button class="btn ghost sm" style="margin-top:30px" onclick="cancelBrew(true)">Batal</button>
+  </div></div>`;
+}
+function elapsedSec(){return B.startedAt?(Date.now()-B.startedAt)/1000:0;}
+function targetHTML(ph){
+  const s=B.steps, anyClosed=s.some(x=>x.closed);
+  if(ph.kind==='end'){
+    return `<div class="tl">${anyClosed?'Release · draw-down':'Draw-down'}</div>
+      <div class="tv">${anyClosed?'Release':'Tunggu'}</div>
+      <div class="td">${B.ddTarget?'Target selesai <b>'+esc(B.ddTarget)+'</b>':'Tap “Draw-down selesai” saat air habis'}</div>
+      <div class="bar"><i id="tgBar"></i></div>`;
+  }
+  const x=s[ph.idx];
+  return `<div class="tl">${ph.idx===0?'Bloom · ':''}Tuang sampai ${x.closed?'<span class="badge closed">Switch tutup</span>':''}</div>
+    <div class="tv">${x.g}<small> g</small></div>
+    <div class="td">${x.by?'sebelum <b>'+esc(x.by)+'</b> · ':''}+${x.add} g</div>
+    <div class="bar"><i id="tgBar"></i></div>`;
+}
+function viewRun(){
+  const el=elapsedSec(), ph=phaseAt(B.steps,el);
+  lastPhaseIdx=ph.idx;
+  return `<div class="wrap"><div class="timer">
+    <div class="rn tn">${esc(B.rname)} · ${r1(B.dose)} g · ${fmtRatio(B.ratio)}</div>
+    <div class="sw" id="swTime">${fmtMS(el)}</div>
+    <div class="target" id="tgBlock">${targetHTML(ph)}</div>
+    <ul class="plist" id="stList">${stepsListHTML(B.steps,ph.idx,B.ddTarget)}</ul>
+    <div class="actions">
+      <button class="btn accent" id="ddBtn" onclick="finishDrawdown()" ${ph.idx>=B.steps.length-1?'':'hidden'}>Draw-down selesai</button>
+      <button class="btn ghost" onclick="cancelBrew(false)">Batal brew</button>
+    </div>
+  </div></div>`;
+}
+function finishDrawdown(){
+  B.ddActual=fmtMS(elapsedSec()); B.stage='done'; saveB(); wakeOff(); render();
+}
+function cancelBrew(skipConfirm){
+  if(!skipConfirm&&!confirm('Batalkan brew ini? Timer akan direset.'))return;
+  B.stage='setup';B.startedAt=null;B.cdAt=null;saveB();wakeOff();render();
+}
+function viewDone(){
+  const anyClosed=(B.steps||[]).some(s=>s.closed);
+  const diff=(B.ddTarget&&parseMS(B.ddTarget)!=null)?parseMS(B.ddActual)-parseMS(B.ddTarget):null;
+  const diffTxt=diff==null?'':(diff===0?'tepat target':(diff>0?'+'+fmtMS(diff)+' dari target':'−'+fmtMS(-diff)+' dari target'));
+  return `<div class="wrap">
+    <div class="eyebrow">${anyClosed?'Release · draw-down':'Draw-down'} selesai</div>
+    <div class="done-big">${esc(B.ddActual)}</div>
+    <div class="sub tn">${B.ddTarget?'Target '+esc(B.ddTarget)+(diffTxt?' · '+diffTxt:''):''}</div>
+    <div class="stat">
+      <div><div class="v tn">${r1(B.dose)}<small> g</small></div><div class="l">Kopi</div></div>
+      <div><div class="v tn">${fmtRatio(B.ratio)}</div><div class="l">Ratio</div></div>
+      <div><div class="v tn">${B.tot}<small> g</small></div><div class="l">Air</div></div>
+    </div>
+    <div class="stack">
+      <button class="btn accent" onclick="openLogFromBrew()">＋ Log brew ini</button>
+      <button class="btn ghost" onclick="if(confirm('Selesai tanpa mencatat log?')){resetBrew();render();}">Selesai tanpa log</button>
+    </div>
+  </div>`;
+}
+function openLogFromBrew(){
+  logDraft={rname:B.rname,dose:B.dose,ratio:B.ratio,tot:B.tot,temp:B.temp||'',beans:B.beans||'',
+    grindClicks:B.grindClicks,grindZero:loadGrinder().zero,ddTarget:B.ddTarget||'',ddActual:B.ddActual||'',note:''};
+  resetBrew(); tab='log'; render(); window.scrollTo(0,0);
+}
 
-/* ---------- RECIPES ---------- */
-let editId=null;
+/* one light ticker: only touches the few nodes that change */
+let ticker=null, lastPhaseIdx=-1, lastCd=0;
+function ensureTicker(){
+  const need=tab==='brew'&&(B.stage==='countdown'||B.stage==='run');
+  if(need&&!ticker)ticker=setInterval(tick,200);
+  if(!need&&ticker){clearInterval(ticker);ticker=null;}
+}
+function tick(){
+  if(tab!=='brew')return;
+  if(B.stage==='countdown'){
+    const left=3-Math.floor((Date.now()-B.cdAt)/1000);
+    if(left<=0){B.stage='run';B.startedAt=B.cdAt+3000;saveB();render();return;}
+    if(left!==lastCd){lastCd=left;const el=document.getElementById('cdNum');
+      if(el){const n=el.cloneNode(false);n.textContent=left;el.replaceWith(n);}}
+    return;
+  }
+  if(B.stage!=='run')return;
+  const el=elapsedSec(), ph=phaseAt(B.steps,el);
+  const sw=document.getElementById('swTime'); if(sw)sw.textContent=fmtMS(el);
+  if(ph.idx!==lastPhaseIdx){
+    lastPhaseIdx=ph.idx;
+    const tg=document.getElementById('tgBlock');
+    if(tg){tg.innerHTML=targetHTML(ph);tg.classList.remove('swap');void tg.offsetWidth;tg.classList.add('swap');}
+    const ls=document.getElementById('stList'); if(ls)ls.innerHTML=stepsListHTML(B.steps,ph.idx,B.ddTarget);
+    const dd=document.getElementById('ddBtn'); if(dd)dd.hidden=!(ph.idx>=B.steps.length-1);
+  }
+  // progress toward the current deadline
+  const bar=document.getElementById('tgBar');
+  if(bar){
+    let from,to;
+    if(ph.kind==='end'){from=parseMS(B.steps[B.steps.length-1].by)||0;to=parseMS(B.ddTarget);}
+    else{from=ph.idx?(parseMS(B.steps[ph.idx-1].by)||0):0;to=parseMS(B.steps[ph.idx].by);}
+    const pct=to==null?0:(to>from?Math.min(100,Math.max(0,(el-from)/(to-from)*100)):(el>=to?100:0));
+    bar.style.width=pct+'%';
+  }
+}
+
+/* ================= RECIPES ================= */
+let editDraft=null, editIdx=-1, editOrig='';
 function viewRecipes(){
-  if(editId!==null)return viewRecipeEdit();
-  let list='';
-  recipes.forEach(r=>{
-    let steps='';
-    r.pours.forEach((p,i)=>{steps+=`<span class="tagr">${p.time} · ${p.g}g</span>`;});
-    list+=`<div class="card">
-      <div class="split"><div class="pn" style="font-size:17px;font-weight:700">${esc(r.name)}</div>
-      <button class="btn ghost sm" style="flex:0 0 auto;width:auto;padding:8px 14px" onclick="editRecipe('${r.id}')">Edit</button></div>
-      <div class="k" style="margin-bottom:10px">${r.coffee}g coffee · ${total(r)}g water · ${finishTime(r)}${r.recTemp?' · 🌡 '+esc(r.recTemp):''}</div>
-      <div>${steps}</div></div>`;
-  });
+  if(editDraft)return viewRecipeEdit();
+  const list=recipes.map((r,i)=>`<button class="card" onclick="editRecipe(${i})">
+      <div class="ch"><div class="cn">${esc(r.name)}</div>${r.needsCheck?'<span class="badge warn">Perlu dicek</span>':''}</div>
+      <div class="cm tn">${r1(r.coffee)} g · ${recipeTotal(r)} g · ${fmtRatio(recipeRatio(r))}${r.grind!=null?' · grind '+r.grind+' klik':''}${r.drawdown?' · selesai ~'+esc(r.drawdown):''}${r.recTemp?' · '+esc(r.recTemp):''}</div>
+      <div class="chips">${(r.steps||[]).map(s=>`<span class="chip${s.closed?' closed':''}">${s.g} g${s.by?' · &lt;'+esc(s.by):''}</span>`).join('')}</div>
+    </button>`).join('');
   return `<div class="wrap">
-    <div class="title">Recipes</div>
-    <div class="sub">Your 3 go-to recipes. Edit the numbers to match yours exactly.</div>
-    <div style="margin-top:14px">${list}</div>
-    <div class="hint">Grams are cumulative — the running total your scale should read at each time checkpoint.</div>
+    <div class="eyebrow">Resep</div>
+    <div class="title">Resep kamu</div>
+    <div class="sub">Gram kumulatif: angka di timbangan yang harus tercapai sebelum waktu tiap tahap.</div>
+    ${list}
+    <div class="stack"><button class="btn primary" onclick="newRecipe()">＋ Resep baru</button></div>
   </div>`;
 }
-function editRecipe(id){editId=id;render();}
+function openEditor(draft,idx){editDraft=draft;editIdx=idx;editOrig=JSON.stringify(draft);render();window.scrollTo(0,0);}
+function editRecipe(i){if(recipes[i])openEditor(JSON.parse(JSON.stringify(recipes[i])),i);}
+function newRecipe(){openEditor({id:'r'+Date.now(),name:'',coffee:15,recTemp:'',grind:null,
+  steps:[{g:45,by:'0:40',closed:false}],drawdown:'',needsCheck:false},-1);}
+function draftDirty(){return !!editDraft&&JSON.stringify(editDraft)!==editOrig;}
+function confirmLeaveEditor(){
+  if(draftDirty()&&!confirm('Buang perubahan yang belum disimpan?'))return false;
+  editDraft=null;editIdx=-1;return true;
+}
+function leaveEditor(){if(confirmLeaveEditor()){render();window.scrollTo(0,0);}}
 function viewRecipeEdit(){
-  const r=recipes.find(x=>x.id===editId);
-  let pr='';
-  r.pours.forEach((p,i)=>{
-    pr+=`<div class="pourrow">
-      <input value="${esc(p.time)}" placeholder="0:00" oninput="upd('${r.id}',${i},'time',this.value)" style="flex:0 0 90px">
-      <input type="number" inputmode="numeric" value="${p.g}" placeholder="g" oninput="upd('${r.id}',${i},'g',this.value)">
-      <button class="x" onclick="delPour('${r.id}',${i})" ${i===0?'disabled style="opacity:.3"':''}>×</button>
-    </div>`;
-  });
+  const d=editDraft, n=d.steps.length;
+  const rows=d.steps.map((s,i)=>`<div class="steprow">
+      <input type="number" inputmode="numeric" value="${s.g||''}" placeholder="g" oninput="draftStep(${i},'g',this.value)">
+      <input inputmode="numeric" value="${esc(s.by)}" placeholder="${i===n-1?'0:00 / kosong':'0:00'}" oninput="draftStep(${i},'by',this.value)">
+      <button class="tog${s.closed?' on':''}" onclick="draftToggle(${i})">Tutup</button>
+      <button class="xbtn" onclick="draftDelStep(${i})" ${n<=1?'disabled':''} aria-label="Hapus tahap">×</button>
+    </div>`).join('');
+  const tot=recipeTotal(d);
   return `<div class="wrap">
-    <span class="backlink" onclick="editId=null;render()">‹ Recipes</span>
-    <div class="card">
-      <label>Recipe name</label>
-      <input value="${esc(r.name)}" oninput="updMeta('${r.id}','name',this.value)">
-      <label style="margin-top:12px">Coffee dose (g)</label>
-      <input type="number" inputmode="numeric" value="${r.coffee}" oninput="updMeta('${r.id}','coffee',this.value)">
-      <label style="margin-top:12px">Recommended temp</label>
-      <input value="${esc(r.recTemp||'')}" placeholder="e.g. 92°C or 90–93°C (light) · <90°C (dark)" oninput="updMeta('${r.id}','recTemp',this.value)">
-      <label style="margin-top:12px">Finish / stop time</label>
-      <input value="${esc(r.stop||'')}" placeholder="e.g. 3:30 (drawdown target)" oninput="updMeta('${r.id}','stop',this.value)">
+    <button class="back" onclick="leaveEditor()">‹ Resep</button>
+    <div class="eyebrow">${editIdx<0?'Resep baru':'Edit resep'}</div>
+    <div class="title">${esc(d.name)||'Tanpa nama'}</div>
+    <div class="field"><label>Nama</label>
+      <input value="${esc(d.name)}" placeholder="mis. Hario Switch 1:15" oninput="draftSet('name',this.value)"></div>
+    <div class="row">
+      <div class="field"><label>Dose (g)</label>
+        <input type="number" inputmode="decimal" value="${d.coffee||''}" oninput="draftSet('coffee',this.value)"></div>
+      <div class="field"><label>Grind (klik)</label>
+        <input type="number" inputmode="numeric" value="${d.grind==null?'':d.grind}" placeholder="opsional" oninput="draftSet('grind',this.value)"></div>
     </div>
-    <div class="card">
-      <div class="split"><label style="margin:0">Pours — time & cumulative grams</label></div>
-      <div class="pourrow" style="color:var(--muted);font-size:11px;font-weight:600">
-        <span style="flex:0 0 90px">TIME</span><span style="flex:1">TOTAL ON SCALE (g)</span><span style="flex:0 0 38px"></span></div>
-      ${pr}
-      <button class="btn ghost sm" style="margin-top:6px" onclick="addPour('${r.id}')">＋ Add pour</button>
-      <div class="hint">First row is the bloom (locked from deletion). It stays fixed when brewing iced.</div>
+    <div class="row">
+      <div class="field"><label>Suhu</label>
+        <input value="${esc(d.recTemp)}" placeholder="mis. 92°C" oninput="draftSet('recTemp',this.value)"></div>
+      <div class="field"><label>Target draw-down</label>
+        <input inputmode="numeric" value="${esc(d.drawdown)}" placeholder="mis. 3:30" oninput="draftSet('drawdown',this.value)"></div>
     </div>
-    <button class="btn primary" onclick="saveRecipes(recipes);editId=null;toast('Saved');render()">Save recipe</button>
+    <div class="section">
+      <div class="section-h"><h3>Tahap</h3><span class="k tn" id="draftTot">total ${tot} g · ${fmtRatio(recipeRatio(d))}</span></div>
+      <div class="steprow"><span class="hdr">Tuang sampai (g)</span><span class="hdr">Sebelum</span><span class="hdr">Switch</span><span></span></div>
+      ${rows}
+      <button class="btn ghost sm" style="margin-top:12px" onclick="draftAddStep()">＋ Tahap</button>
+      <div class="hint">Tahap pertama adalah bloom. “Tutup” = switch ditutup (immersion) selama tahap itu. Waktu tahap terakhir boleh kosong; release/draw-down mulai setelah tahap terakhir.</div>
+    </div>
+    <div class="err" id="draftErr"></div>
+    <div class="stack">
+      <button class="btn accent" onclick="saveDraft()">Simpan resep</button>
+      <div class="row">
+        <button class="btn ghost" onclick="dupRecipe()" ${editIdx<0?'disabled':''}>Duplikat</button>
+        <button class="btn danger" onclick="delRecipe()" ${editIdx<0||recipes.length<=1?'disabled':''}>Hapus</button>
+      </div>
+    </div>
   </div>`;
 }
-function updMeta(id,f,v){const r=recipes.find(x=>x.id===id);r[f]=(f==='coffee')?(parseFloat(v)||0):v;}
-function upd(id,i,f,v){const r=recipes.find(x=>x.id===id);r.pours[i][f]=(f==='g')?(parseFloat(v)||0):v;}
-function addPour(id){const r=recipes.find(x=>x.id===id);const last=r.pours[r.pours.length-1];r.pours.push({time:'',g:last?last.g:0});render();}
-function delPour(id,i){if(i===0)return;const r=recipes.find(x=>x.id===id);r.pours.splice(i,1);render();}
+function draftSet(f,v){
+  if(f==='coffee')editDraft.coffee=parseNum(v)||0;
+  else if(f==='grind')editDraft.grind=parseClicks(v);
+  else editDraft[f]=v;
+  if(f==='coffee')updDraftTot();
+}
+function updDraftTot(){const el=document.getElementById('draftTot');
+  if(el)el.textContent='total '+recipeTotal(editDraft)+' g · '+fmtRatio(recipeRatio(editDraft));}
+function draftStep(i,f,v){const s=editDraft.steps[i];if(!s)return;
+  if(f==='g'){s.g=parseNum(v)||0;updDraftTot();}else s.by=v.trim();}
+function draftToggle(i){const s=editDraft.steps[i];if(s){s.closed=!s.closed;render();}}
+function draftAddStep(){const s=editDraft.steps,last=s[s.length-1];
+  s.push({g:last?last.g:0,by:'',closed:last?!!last.closed:false});render();}
+function draftDelStep(i){if(editDraft.steps.length>1){editDraft.steps.splice(i,1);render();}}
+function saveDraft(){
+  const d=editDraft; d.name=(d.name||'').trim();
+  const errs=validateRecipe(d);
+  if(errs.length){document.getElementById('draftErr').innerHTML=errs.map(esc).join('<br>');return;}
+  d.needsCheck=false; d.drawdown=(d.drawdown||'').trim();
+  if(editIdx<0)recipes.push(d);else recipes[editIdx]=d;
+  saveRecipes(recipes); editDraft=null; editIdx=-1; toast('Resep disimpan'); render();
+}
+function dupRecipe(){
+  if(editIdx<0)return;
+  if(draftDirty()&&!confirm('Perubahan yang belum disimpan tidak ikut diduplikat. Lanjut?'))return;
+  const c=JSON.parse(JSON.stringify(recipes[editIdx]));
+  c.id='r'+Date.now(); c.name=c.name+' (salinan)';
+  recipes.push(c); saveRecipes(recipes); toast('Resep diduplikat');
+  openEditor(JSON.parse(JSON.stringify(c)),recipes.length-1);
+}
+function delRecipe(){
+  if(editIdx<0||recipes.length<=1)return;
+  if(!confirm('Hapus resep “'+recipes[editIdx].name+'”? Ini tidak bisa dibatalkan.'))return;
+  recipes.splice(editIdx,1); saveRecipes(recipes); editDraft=null; editIdx=-1; toast('Resep dihapus'); render();
+}
 
-/* ---------- BEANS ---------- */
+/* ================= BEANS ================= */
 function beansOptions(current){
   const cur=(current||'').trim();
   const list=allBeans();
   if(cur&&!list.some(n=>beansKey(n)===beansKey(cur)))list.unshift(cur);
-  let opts='<option value="">— none —</option>';
-  list.forEach(n=>{opts+=`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`;});
-  opts+='<option value="__new__">＋ Add new…</option>';
+  let opts='<option value="">— tidak ada —</option>';
+  list.forEach(n=>{opts+=`<option value="${esc(n)}"${beansKey(n)===beansKey(cur)&&cur?' selected':''}>${esc(n)}</option>`;});
+  opts+='<option value="__new__">＋ Tambah baru…</option>';
   return opts;
 }
+/* returns the stored spelling (existing one wins), or '' when empty */
 function addBean(name){
-  const n=(name||'').trim(); if(!n)return false;
-  const b=loadBeans(); if(!b.includes(n)){b.push(n);saveBeans(b);}
-  return true;
+  const n=(name||'').trim().replace(/\s+/g,' '); if(!n)return '';
+  const b=loadBeans(), hit=b.find(x=>beansKey(x)===beansKey(n));
+  if(hit)return hit;
+  b.push(n); saveBeans(b); return n;
 }
 function brewBeansChange(sel){
   if(sel.value==='__new__'){
-    const n=(prompt('New beans name')||'').trim();
-    if(n){addBean(n);S.beans=n;}else{sel.value=S.beans||'';return;}
-    render();return;
+    const n=addBean(prompt('Nama beans baru')||'');
+    if(n)B.beans=n; saveB(); render(); return;
   }
-  S.beans=sel.value;
+  B.beans=sel.value; saveB();
 }
 function logBeansChange(sel){
-  if(sel.value==='__new__'){
-    const n=(prompt('New beans name')||'').trim();
-    if(n){addBean(n);
-      if(![...sel.options].some(o=>o.value===n))sel.add(new Option(n,n),sel.options[sel.options.length-1]);
-      sel.value=n;
-    }else{sel.value=(logDraft&&logDraft.beans)||'';}
-  }
+  if(sel.value!=='__new__'){logDraft.beans=sel.value;return;}
+  const n=addBean(prompt('Nama beans baru')||'');
+  if(n){
+    if(![...sel.options].some(o=>o.value===n))sel.add(new Option(n,n),sel.options[sel.options.length-1]);
+    sel.value=n; logDraft.beans=n;
+  }else sel.value=logDraft.beans||'';
 }
 function viewBeans(){
   const managed=loadBeans();
-  const fromLog=allBeans().filter(n=>!managed.includes(n));
-  let rows='';
-  managed.forEach((n,i)=>{
-    rows+=`<div class="pourrow">
-      <input value="${esc(n)}" oninput="renameBean(${i},this.value)">
-      <button class="x" onclick="delBean(${i})">×</button>
-    </div>`;
-  });
-  const managedBlock = managed.length
-    ? rows
-    : `<div class="hint" style="margin:2px 0 4px">No beans yet — add your first below.</div>`;
-  const logBlock = fromLog.length
-    ? `<div class="card">
-        <label>Also seen in your log</label>
-        <div>${fromLog.map(n=>`<span class="tagr">${esc(n)}</span>`).join('')}</div>
-        <div class="hint">These come from existing log entries and appear in the dropdowns too. Add one above to keep it permanently.</div>
-      </div>`
-    : '';
+  const mk=new Set(managed.map(beansKey));
+  const fromLog=allBeans().filter(n=>!mk.has(beansKey(n)));
+  const rows=managed.map((n,i)=>`<div class="row" style="margin-top:8px;align-items:center">
+      <input value="${esc(n)}" onchange="renameBean(${i},this)">
+      <button class="xbtn" style="flex:0 0 44px" onclick="delBean(${i})" aria-label="Hapus">×</button>
+    </div>`).join('');
   return `<div class="wrap">
-    <div class="title">Beans</div>
-    <div class="sub">Your coffee list. These feed the beans dropdowns in Brew and Log.</div>
-    <div class="card" style="margin-top:14px">
-      <label>Add beans</label>
-      <div class="row">
-        <input id="newBeanIn" placeholder="e.g. Ethiopia Guji, washed" onkeydown="if(event.key==='Enter')addBeanFromInput()">
-        <button class="btn primary" style="flex:0 0 auto;width:auto;padding:0 18px" onclick="addBeanFromInput()">Add</button>
-      </div>
+    <div class="eyebrow">Beans</div>
+    <div class="title">Daftar beans</div>
+    <div class="sub">Daftar ini dipakai di pilihan beans saat brew dan log.</div>
+    <div class="field"><label>Tambah beans</label>
+      <div class="row"><input id="newBeanIn" placeholder="mis. Ethiopia Guji, washed" onkeydown="if(event.key==='Enter')addBeanFromInput()">
+      <button class="btn primary" style="flex:0 0 auto;width:auto;padding:0 20px" onclick="addBeanFromInput()">Tambah</button></div>
     </div>
-    <div class="card">
-      <label>Your beans</label>
-      ${managedBlock}
-    </div>
-    ${logBlock}
+    <div class="section"><div class="section-h"><h3>Beans kamu</h3><span class="k">${managed.length}</span></div>
+      ${rows||'<div class="empty">Belum ada beans — tambahkan di atas.</div>'}</div>
+    ${fromLog.length?`<div class="section"><div class="section-h"><h3>Ada di log</h3></div>
+      <div class="chips">${fromLog.map(n=>`<span class="chip">${esc(n)}</span>`).join('')}</div>
+      <div class="hint">Dari entri log lama; tetap muncul di pilihan. Tambahkan di atas supaya tersimpan permanen.</div></div>`:''}
   </div>`;
 }
 function addBeanFromInput(){
-  const el=document.getElementById('newBeanIn');
-  if(addBean(el.value)){el.value='';render();}
+  const el=document.getElementById('newBeanIn'), raw=el.value;
+  const had=loadBeans().some(x=>beansKey(x)===beansKey(raw));
+  const n=addBean(raw); if(!n)return;
+  if(had)toast('“'+n+'” sudah ada'); el.value=''; render();
+  const ni=document.getElementById('newBeanIn'); if(ni)ni.focus();
 }
-function renameBean(i,v){const b=loadBeans();if(i<b.length){b[i]=v;saveBeans(b);}}
-function delBean(i){const b=loadBeans();b.splice(i,1);saveBeans(b);render();}
+function renameBean(i,inp){
+  const b=loadBeans(); if(i>=b.length)return;
+  const v=(inp.value||'').trim().replace(/\s+/g,' ');
+  if(!v){toast('Nama tidak boleh kosong');inp.value=b[i];return;}
+  if(b.some((x,j)=>j!==i&&beansKey(x)===beansKey(v))){toast('Nama itu sudah ada');inp.value=b[i];return;}
+  b[i]=v; saveBeans(b); toast('Disimpan');
+}
+function delBean(i){const b=loadBeans();if(i>=b.length)return;
+  if(!confirm('Hapus “'+b[i]+'” dari daftar? Entri log tetap aman.'))return;
+  b.splice(i,1);saveBeans(b);render();}
 
-/* ---------- LOG ---------- */
-let logDraft=null;
-function openLog(){
-  const r=recipes.find(x=>x.id===S.recipeId); if(!r)return;
-  const steps=computeSteps(r,S.mode==='ice'?S.ice:0,S.dose);
-  const tot=steps.length?steps[steps.length-1].g:0;
-  logDraft={tot,btime:finishTime(r),rname:r.name,mode:S.mode,ice:S.ice,dose:S.dose,temp:S.temp,beans:S.beans,grind:S.grind};
-  tab='log';render();
-  setTimeout(()=>{const el=document.getElementById('beansIn');if(el)el.focus();},50);}
+/* ================= GRINDER ================= */
+function viewGrinder(){
+  const g=loadGrinder();
+  const hist=g.history.map(h=>{let d='';try{d=new Date(h.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}catch(e){}
+      return `<li><span>${esc(d)}</span><span><b>${esc(h.zero)}</b></span></li>`;}).join('');
+  return `<div class="wrap">
+    <div class="eyebrow">Grinder</div>
+    <div class="title">1Zpresso Q Air</div>
+    <div class="sub">Catat angka dial saat burr pas bersentuhan. Grind di brew dan log selalu ditulis dalam klik dari nol, jadi tetap bisa dibandingkan walau nolnya bergeser.</div>
+    <div class="zero"><div class="v">${g.zero==null?'—':esc(g.zero)}</div><div class="eyebrow">Nol saat ini</div></div>
+    <div class="field"><label>Nol baru</label>
+      <div class="row"><input id="zeroIn" type="number" inputmode="numeric" placeholder="mis. 3" value="${g.zero==null?'':esc(g.zero)}" onkeydown="if(event.key==='Enter')saveZero()">
+      <button class="btn primary" style="flex:0 0 auto;width:auto;padding:0 20px" onclick="saveZero()">Simpan</button></div>
+    </div>
+    <div class="section"><div class="section-h"><h3>Riwayat nol</h3></div>
+      ${hist?`<ul class="hist">${hist}</ul>`:'<div class="empty">Belum ada riwayat.</div>'}</div>
+  </div>`;
+}
+function saveZero(){
+  const n=parseClicks(document.getElementById('zeroIn').value);
+  if(n==null){toast('Isi angka nol dulu');return;}
+  if(n===loadGrinder().zero){toast('Nol tidak berubah');return;}
+  setGrinderZero(n); toast('Nol disimpan: '+n); render();
+}
+
+/* ================= LOG ================= */
+let logDraft=null, _logGroups=[];
+function grindTxt(e){
+  if(e.grindClicks!=null)return e.grindClicks+' klik'+(e.grindZero!=null?' (nol '+e.grindZero+')':'');
+  return e.grind?('grind '+e.grind):'';
+}
 function viewLog(){
   const log=loadLog();
   let form='';
   if(logDraft){
-    const editing=!!logDraft.editId;
-    form=`<div class="card">
-      <div class="split"><div style="font-weight:700">${editing?'Edit log entry':'New log entry'}</div>
-      <div class="k">${esc(logDraft.rname)} · ${logDraft.mode==='ice'?'iced':'hot'}</div></div>
-      <div class="k" style="margin-bottom:12px">Auto: ${logDraft.dose?logDraft.dose+'g coffee · ':''}${logDraft.tot}g water · ${logDraft.btime} brew time</div>
-      <label>Beans</label>
-      <select id="beansIn" onchange="logBeansChange(this)">${beansOptions(logDraft.beans||'')}</select>
-      <label style="margin-top:12px">Grind size</label>
-      <input id="grindIn" placeholder="e.g. 22 clicks / medium-fine" value="${esc(logDraft.grind||'')}">
-      <label style="margin-top:12px">Water temperature</label>
-      <input id="tempIn" placeholder="e.g. 92°C" value="${esc(logDraft.temp||'')}">
-      <label style="margin-top:12px">Notes</label>
-      <textarea id="noteIn" placeholder="Taste, what to change next time…">${esc(logDraft.note||'')}</textarea>
-      <div class="row" style="margin-top:14px">
-        <button class="btn ghost" onclick="logDraft=null;render()">Cancel</button>
-        <button class="btn primary" onclick="saveEntry()">${editing?'Update entry':'Save entry'}</button>
+    const d=logDraft, editing=!!d.editId;
+    const zero=d.grindZero!=null?d.grindZero:loadGrinder().zero;
+    form=`<div class="card" style="border-color:var(--text)">
+      <div class="eyebrow">${editing?'Edit entri':'Entri baru'}</div>
+      <div class="cn" style="margin-top:6px">${esc(d.rname)}</div>
+      <div class="cm tn">${d.dose?r1(d.dose)+' g · ':''}${d.ratio?fmtRatio(d.ratio)+' · ':''}${d.tot||0} g air${d.ddTarget?' · target '+esc(d.ddTarget):''}</div>
+      <div class="field"><label>Beans</label>
+        <select id="beansIn" onchange="logBeansChange(this)">${beansOptions(d.beans||'')}</select></div>
+      <div class="row">
+        <div class="field"><label>Grind (klik)</label>
+          <input id="grindIn" type="number" inputmode="numeric" value="${d.grindClicks==null?'':d.grindClicks}">
+          ${zero!=null?`<div class="hint tn">nol ${esc(zero)}</div>`:''}</div>
+        <div class="field"><label>Draw-down</label>
+          <input id="ddIn" inputmode="numeric" placeholder="m:ss" value="${esc(d.ddActual||'')}"></div>
+      </div>
+      ${d.legacyGrind?`<div class="hint">Grind lama: ${esc(d.legacyGrind)}</div>`:''}
+      <div class="field"><label>Suhu air</label>
+        <input id="tempIn" placeholder="mis. 92°C" value="${esc(d.temp||'')}"></div>
+      <div class="field"><label>Catatan</label>
+        <textarea id="noteIn" placeholder="Rasa, apa yang mau diubah next time…">${esc(d.note||'')}</textarea></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn ghost" onclick="cancelEntry()">Batal</button>
+        <button class="btn accent" onclick="saveEntry()">${editing?'Update':'Simpan'}</button>
       </div>
     </div>`;
   }
-  // group entries by beans name (fallback "Unlabelled"), preserving newest-first order
   const order=[],map=new Map();
-  log.forEach(e=>{const key=(e.beans||'').trim()||'Unlabelled';
-    if(!map.has(key)){map.set(key,[]);order.push(key);}map.get(key).push(e);});
-  _logGroups=order.map(name=>({name,entries:map.get(name)}));
-
+  log.forEach(e=>{const raw=(e.beans||'').trim(),key=raw?beansKey(raw):'';
+    if(!map.has(key)){map.set(key,{name:raw||'Tanpa label',entries:[]});order.push(key);}map.get(key).entries.push(e);});
+  _logGroups=order.map(k=>map.get(k));
   let items='';
-  if(!log.length && !logDraft){
-    items=`<div class="empty">No brews logged yet.<br>Finish a brew and tap “Log this brew” to start tracking which recipe pairs best with each bean.</div>`;
-  }
+  if(!log.length&&!logDraft)items=`<div class="empty">Belum ada brew tercatat. Selesaikan brew lalu tap “Log brew ini”.</div>`;
   _logGroups.forEach((g,gi)=>{
-    items+=`<div class="grouphead">
-      <div class="gn">${esc(g.name)} <span class="gc">${g.entries.length}</span></div>
-      <button class="btn ghost sm" style="flex:0 0 auto;width:auto;padding:8px 12px" onclick="exportBeansByIndex(${gi})">↓ Download</button>
-    </div>`;
+    items+=`<div class="grp"><div class="gn">${esc(g.name)}<span class="gc">${g.entries.length}</span></div>
+      <button class="btn ghost sm" onclick="exportBeansByIndex(${gi})">↓ Unduh</button></div>`;
     g.entries.forEach(e=>{
-      items+=`<div class="logitem">
-        <div class="lh"><div class="beans">${esc(e.beans)||'—'}</div><div class="date">${esc(e.date)}</div></div>
-        <div class="meta">
-          <span class="tagr">${esc(e.recipe)}</span>
-          <span class="tagr ${e.mode==='ice'?'tagi':''}">${e.mode==='ice'?'iced '+e.ice+'g':'hot'}</span>
-          &nbsp;${e.dose?esc(''+e.dose)+'g · ':''}${e.tot}g · ${esc(e.btime)}${e.temp?' · 🌡 '+esc(e.temp):''}${e.grind?' · grind '+esc(e.grind):''}
-        </div>
+      const idx=log.indexOf(e);
+      const meta=[
+        e.dose?r1(e.dose)+' g':'', e.ratio?fmtRatio(e.ratio):'', e.tot?e.tot+' g air':'',
+        e.temp?esc(e.temp):'', esc(grindTxt(e)),
+        e.ddActual?'draw-down '+esc(e.ddActual)+(e.ddTarget?' / '+esc(e.ddTarget):''):(e.btime?'waktu '+esc(e.btime):'')
+      ].filter(Boolean).join(' · ');
+      items+=`<div class="entry">
+        <div class="eh"><div class="er">${esc(e.recipe)}</div><div class="ed">${esc(fmtDate(e))}</div></div>
+        <div class="cm tn" style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.6">${e.mode==='ice'?'<span class="chip muted">iced '+esc(e.ice)+' g</span> ':''}${meta}</div>
         ${e.note?`<div class="note">${esc(e.note)}</div>`:''}
-        <div class="row" style="margin-top:10px">
-          <button class="btn ghost sm" style="width:auto;padding:6px 12px" onclick="editEntry('${e.id}')">Edit</button>
-          <button class="btn danger sm" style="width:auto;padding:6px 12px" onclick="delEntry('${e.id}')">Delete</button>
-        </div>
+        <div class="ea"><button class="btn ghost sm" onclick="editEntry(${idx})">Edit</button>
+          <button class="btn danger sm" onclick="delEntry(${idx})">Hapus</button></div>
       </div>`;
     });
   });
   return `<div class="wrap">
-    <div class="title">Brew log</div>
-    <div class="sub">Track which recipe pairs best with each bean. Entries are grouped by beans — download any group on its own.</div>
-    <div style="margin-top:14px">${form}${items}</div>
-    <div class="card" style="margin-top:14px">
-      <label>Cloud sync</label>
-      <input id="syncPass" type="password" placeholder="Secret passphrase" ${syncCfg.space?'disabled':''} value="">
-      <div class="row" style="margin-top:10px">
-        ${syncCfg.space
-          ? `<button class="btn ghost sm" onclick="syncNow()">↻ Sync now</button>
-             <button class="btn ghost sm" onclick="disconnectSync()">Disconnect</button>`
-          : `<button class="btn primary sm" onclick="connectSync()">Connect &amp; sync</button>`}
+    <div class="eyebrow">Log</div>
+    <div class="title">Catatan brew</div>
+    <div class="sub">Dikelompokkan per beans — tiap kelompok bisa diunduh sendiri.</div>
+    ${form}${items}
+    <details class="sheet"><summary>Data &amp; sync</summary><div class="inner">
+      <div class="field"><label>Cloud sync</label>
+        <input id="syncPass" type="password" placeholder="Passphrase rahasia" ${syncCfg.space?'disabled':''} value="">
+        <div class="row" style="margin-top:10px">
+          ${syncCfg.space
+            ?`<button class="btn ghost sm" style="flex:1" onclick="syncNow()">↻ Sync sekarang</button>
+               <button class="btn ghost sm" style="flex:1" onclick="disconnectSync()">Putuskan</button>`
+            :`<button class="btn primary sm" style="flex:1" onclick="connectSync()">Hubungkan &amp; sync</button>`}
+        </div>
+        <div class="hint" id="syncStat">${syncStatLabel()}</div>
+        <div class="hint">Pakai passphrase yang sama di HP lain untuk berbagi resep, beans, grinder dan log. Siapa pun yang tahu passphrase bisa mengakses data ini.</div>
       </div>
-      <div class="hint" id="syncStat">${syncStatLabel()}</div>
-      <div class="hint">Type the same passphrase on any device to share your recipes, beans and log. Anyone who learns the passphrase can access this data — keep it secret. The app still works fully offline.</div>
-    </div>
-    <div class="card" style="margin-top:14px">
-      <label>Backup</label>
-      <div class="row">
-        <button class="btn ghost sm" onclick="exportData()">↓ Export</button>
-        <button class="btn ghost sm" onclick="document.getElementById('importFile').click()">↑ Import</button>
+      <div class="field"><label>Backup</label>
+        <div class="row"><button class="btn ghost sm" onclick="exportData()">↓ Export</button>
+          <button class="btn ghost sm" onclick="document.getElementById('importFile').click()">↑ Import</button></div>
+        <input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importData(this)">
+        <div class="hint">Export menyimpan resep, log, beans dan grinder ke file JSON. Import mengganti data saat ini.</div>
       </div>
-      <input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importData(this)">
-      <div class="hint">Export saves all recipes + logs to a JSON file. Import restores from a backup and replaces current data.</div>
-    </div>
+    </div></details>
   </div>`;
 }
-let _logGroups=[];
 function slug(s){return (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'beans';}
 function downloadJSON(obj,filename){
-  const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
+  const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(b);
   const a=document.createElement('a');a.href=url;a.download=filename;
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+function today(){return new Date().toISOString().slice(0,10);}
 function exportBeansByIndex(gi){
   const g=_logGroups[gi]; if(!g)return;
-  downloadJSON({beans:g.name,log:g.entries,v:2},'v60-'+slug(g.name)+'-'+new Date().toISOString().slice(0,10)+'.json');
-  toast('Exported '+g.name);
+  downloadJSON({beans:g.name,log:g.entries,v:4},'v60-'+slug(g.name)+'-'+today()+'.json');
+  toast('Diunduh: '+g.name);
 }
-function exportData(){
-  const data=JSON.stringify({recipes:loadRecipes(),log:loadLog(),v:2},null,2);
-  const blob=new Blob([data],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;a.download='v60-backup-'+new Date().toISOString().slice(0,10)+'.json';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-  toast('Exported');
-}
+function exportData(){downloadJSON(blob(),'v60-backup-'+today()+'.json');toast('Diekspor');}
 function importData(input){
   const f=input.files&&input.files[0]; if(!f)return;
   const rd=new FileReader();
   rd.onload=()=>{
     try{
       const o=JSON.parse(rd.result);
-      if(!o||!Array.isArray(o.recipes)||!Array.isArray(o.log)){toast('Bad backup file');return;}
-      saveRecipes(o.recipes);saveLog(o.log);recipes=loadRecipes();
-      logDraft=null;editId=null;toast('Imported');render();
-    }catch(e){toast('Bad backup file');}
+      if(!o||!(Array.isArray(o.recipes)||Array.isArray(o.log))){toast('File backup tidak valid');return;}
+      if(!confirm('Import akan mengganti data saat ini. Lanjut?'))return;
+      applyBlob(o); touch(); logDraft=null; editDraft=null; toast('Diimpor'); render();
+    }catch(e){toast('File backup tidak valid');}
   };
-  rd.onerror=()=>toast('Read failed');
-  rd.readAsText(f);
-  input.value='';
+  rd.onerror=()=>toast('Gagal membaca file');
+  rd.readAsText(f); input.value='';
 }
-function editEntry(id){
-  const e=loadLog().find(x=>x.id===id); if(!e)return;
-  logDraft={editId:e.id,tot:e.tot,btime:e.btime,rname:e.recipe,mode:e.mode,ice:e.ice,
-    dose:e.dose,temp:e.temp,beans:e.beans,grind:e.grind,note:e.note};
-  tab='log';render();
-  window.scrollTo(0,0);
-  setTimeout(()=>{const el=document.getElementById('beansIn');if(el)el.focus();},50);
+function editEntry(i){
+  const e=loadLog()[i]; if(!e)return;
+  logDraft={editId:e.id,rname:e.recipe,dose:e.dose,ratio:e.ratio,tot:e.tot,temp:e.temp,beans:e.beans,
+    grindClicks:e.grindClicks==null?null:e.grindClicks,grindZero:e.grindZero==null?null:e.grindZero,
+    legacyGrind:e.grindClicks==null?(e.grind||''):'',ddTarget:e.ddTarget||'',ddActual:e.ddActual||'',note:e.note};
+  tab='log';render();window.scrollTo(0,0);
 }
+function cancelEntry(){logDraft=null;render();}
 function saveEntry(){
-  const beans=document.getElementById('beansIn').value.trim();
-  const grind=document.getElementById('grindIn').value.trim();
+  const d=logDraft;
+  const beans=document.getElementById('beansIn').value.replace('__new__','').trim();
+  const grindClicks=parseClicks(document.getElementById('grindIn').value);
   const temp=document.getElementById('tempIn').value.trim();
+  const ddActual=document.getElementById('ddIn').value.trim();
   const note=document.getElementById('noteIn').value.trim();
+  if(ddActual&&parseMS(ddActual)==null){toast('Draw-down pakai format m:ss');return;}
+  const zeroNow=loadGrinder().zero;
   const log=loadLog();
-  if(logDraft.editId){
-    const e=log.find(x=>x.id===logDraft.editId);
-    if(e){e.beans=beans;e.grind=grind;e.temp=temp;e.note=note;}
-    saveLog(log);logDraft=null;toast('Updated');render();return;
+  if(d.editId){
+    const e=log.find(x=>x.id===d.editId);
+    if(e){Object.assign(e,{beans,temp,note,ddActual,grindClicks,
+      grindZero:grindClicks==null?null:(e.grindZero!=null?e.grindZero:zeroNow)});}
+    saveLog(log);logDraft=null;toast('Diperbarui');render();return;
   }
-  const d=new Date();
-  const date=d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-  log.unshift({id:'e'+Date.now(),date,beans,grind,temp,note,
-    recipe:logDraft.rname,mode:logDraft.mode,ice:logDraft.ice,dose:logDraft.dose,tot:logDraft.tot,btime:logDraft.btime});
-  saveLog(log);logDraft=null;toast('Logged');render();
+  const now=new Date();
+  log.unshift({id:'e'+now.getTime(),at:now.toISOString(),
+    date:now.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),
+    recipe:d.rname,mode:'hot',dose:d.dose,ratio:d.ratio,tot:d.tot,temp,beans,note,
+    grindClicks,grindZero:grindClicks==null?null:(d.grindZero!=null?d.grindZero:zeroNow),
+    ddTarget:d.ddTarget,ddActual,btime:ddActual||d.ddTarget});
+  saveLog(log);logDraft=null;toast('Tercatat');render();
 }
-function delEntry(id){const log=loadLog().filter(e=>e.id!==id);saveLog(log);render();}
+function delEntry(i){
+  const log=loadLog(); const e=log[i]; if(!e)return;
+  if(!confirm('Hapus entri '+(e.recipe||'')+' ('+fmtDate(e)+')?'))return;
+  log.splice(i,1);saveLog(log);render();
+}
 
+/* ---------- boot ---------- */
+if(B.stage==='run'||B.stage==='countdown')wakeOn();
 render();
 initSync();
 
