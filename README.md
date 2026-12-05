@@ -6,17 +6,15 @@ A pour-over brewing companion for the Hario V60. Works offline — all data live
 
 ## Features
 
-- **Guided brews** — pick Hot or Iced, choose a recipe, and follow big, timed pour targets (cumulative grams your scale should read at each checkpoint).
-- **Three built-in recipes** — Tetsu Katsuya Hybrid Switch, Tetsu Katsuya 10 Pours, and Lance Hendrick — fully editable (pours, dose, recommended temp, finish time).
-- **Per-brew dose scaling** — change the coffee dose and the whole recipe scales proportionally while keeping the ratio; the ratio (e.g. `1:15`) is shown live.
-- **Iced mode** — subtracts your ice weight from the total water; bloom stays fixed and later pours scale down.
-- **Water temperature** — record the temp you used, and see the recipe's recommended temp plus your last-used temp and last note for that same recipe.
-- **Draw-down time** — the expected finish / draw-down time is shown big and bold at the bottom of every brew.
-- **Beans list** — manage your coffees in the **Beans** tab; the beans fields in Brew and Log are dropdowns fed from that list and stay in sync automatically.
-- **Brew log** — track beans, grind, temperature, dose and tasting notes per brew. Entries are **grouped by beans**, and each group can be **downloaded on its own** as JSON.
-- **Cloud sync** — optional, passphrase-based sync via Supabase (see below).
-- **Backup** — one-tap JSON export / import of all recipes and logs.
-- **Editorial UI** — bold Swiss-style typography with automatic light/dark theme, installable as a home-screen app (`manifest.webmanifest` + `icon.png`).
+- **Guided hot brews with a timer** — pick a recipe, set dose and ratio, then tap *Mulai brew*: a 3-2-1 countdown starts the stopwatch, and one big target shows what to pour next ("tuang sampai 120 g · sebelum 1:20"). Targets switch automatically when each deadline passes, steps can be marked **switch tutup** (Hario Switch immersion), and the last phase becomes **release / draw-down** — tap *Draw-down selesai* to record the actual time. The screen stays awake while brewing, and a running brew survives tab switches and reloads.
+- **Recipes** — add, duplicate, edit and delete. Each step is "cumulative grams before m:ss", optionally with the switch closed; recipes also hold a recommended temp, a target grind (clicks from zero) and a draw-down target.
+- **Dose & ratio** — chosen before each brew; every target scales to dose × ratio.
+- **Grinder (1Zpresso Q Air)** — record where zero currently sits on the dial (with history). Grind is always entered in **clicks from zero**, and the app tells you which dial number to turn to.
+- **Beans list** — managed in the **Beans** tab (case-insensitive, no duplicates) and used by Brew and Log.
+- **Brew log** — beans, grind (clicks + the zero at the time), temperature, dose, ratio, actual vs target draw-down and notes. Grouped by beans; each group downloads on its own.
+- **Cloud sync** — optional, passphrase-based sync via Supabase (see below), under *Data & sync* on the Log tab.
+- **Backup** — JSON export / import of recipes, log, beans and grinder (older backups still import).
+- **UI** — light, editorial style (black, white, orange), subtle motion (off under *reduce motion*), installable as a home-screen app.
 
 ## Run locally
 
@@ -47,10 +45,10 @@ Sync is **off by default** and the app works fully without it. To enable syncing
    ```
 
    The anon key is public by design and safe to commit.
-4. Open the app → **Log** tab → **Cloud sync**, type a **secret passphrase**, and tap **Connect & sync**. Enter the *same* passphrase on any other device to share your recipes, beans and log.
+4. Open the app → **Log** tab → **Data & sync**, type a **secret passphrase**, and tap **Connect & sync**. Enter the *same* passphrase on any other device to share your recipes, beans and log.
 
 **How it works / security:** your data is stored as one JSON blob per "space", where the space id is `sha256(passphrase)`. Sync is whole-blob **last-write-wins** by `updated_at`, pulled on load / tab focus and pushed shortly after any change. There is no login — **anyone who learns your passphrase can read and write this data**, so choose a strong, private one. Editing on two devices while offline can let the later save overwrite the earlier one.
 
 ## Tech
 
-Vanilla HTML, CSS and JavaScript in `index.html`. Persistence is browser `localStorage`; optional cloud sync loads `@supabase/supabase-js` from a CDN. The app ships with a web manifest and icons (`manifest.webmanifest`, `icon.png`, `icon-hot.png`, `icon-iced.png`). A service worker (`sw.js`) makes it installable and offline-capable: the page uses a network-first strategy so it auto-updates to the latest code whenever you're online, and falls back to the cached shell when offline. Live Supabase data is never cached.
+Vanilla HTML, CSS and JavaScript in `index.html`. Persistence is browser `localStorage`; optional cloud sync loads `@supabase/supabase-js` from a CDN. The app ships with a web manifest and icon (`manifest.webmanifest`, `icon.png`). Pure logic lives in a separate `<script id="core">` block, tested with `node --test tests/*.test.mjs`. A service worker (`sw.js`) makes it installable and offline-capable: the page uses a network-first strategy so it auto-updates to the latest code whenever you're online, and falls back to the cached shell when offline. Live Supabase data is never cached.

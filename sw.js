@@ -5,9 +5,9 @@
    - Icons, manifest, Supabase CDN lib: STALE-WHILE-REVALIDATE.
    - Supabase REST API (and any other cross-origin): not intercepted,
      so live data always goes straight to the network, never cached. */
-const VERSION='v1';
+const VERSION='v2';
 const CACHE='v60-'+VERSION;
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon.png','./icon-hot.png','./icon-iced.png'];
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon.png'];
 const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 
 self.addEventListener('install',e=>{
