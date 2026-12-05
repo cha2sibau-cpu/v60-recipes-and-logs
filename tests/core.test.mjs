@@ -1,0 +1,99 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadCore } from './load-core.mjs';
+
+const c = loadCore();
+const plain = (v) => JSON.parse(JSON.stringify(v)); // vm objects → this realm for deepEqual
+
+const v2 = { id: 'r1', name: 'H', coffee: 20, recTemp: '92°C', stop: '3:30', pours: [
+  { time: '0:00', g: 50 }, { time: '0:40', g: 120 }, { time: '1:30', g: 200 }, { time: '2:00', g: 300 }] };
+
+test('parseMS / fmtMS convert m:ss and seconds', () => {
+  assert.equal(c.parseMS('1:20'), 80);
+  assert.equal(c.parseMS('0:05'), 5);
+  assert.equal(c.parseMS(''), null);
+  assert.equal(c.parseMS('abc'), null);
+  assert.equal(c.fmtMS(75), '1:15');
+  assert.equal(c.fmtMS(-3), '0:00');
+});
+
+test('parseNum accepts comma decimals and rejects non-positive', () => {
+  assert.equal(c.parseNum('15,5'), 15.5);
+  assert.equal(c.parseNum('18'), 18);
+  assert.equal(c.parseNum('0'), null);
+  assert.equal(c.parseNum(''), null);
+  assert.equal(c.parseNum('x'), null);
+});
+
+test('migrateRecipeV2 turns start times into deadlines', () => {
+  const m = c.migrateRecipeV2(v2);
+  assert.deepEqual(plain(m.steps.map((s) => s.by)), ['0:40', '1:30', '2:00', '3:30']);
+  assert.deepEqual(plain(m.steps.map((s) => s.g)), [50, 120, 200, 300]);
+  assert.equal(m.steps.every((s) => s.closed === false), true);
+  assert.equal(m.drawdown, '3:30');
+  assert.equal(m.grind, null);
+  assert.equal(m.needsCheck, false);
+});
+
+test('migrateRecipeV2 flags recipes without a stop time', () => {
+  const m = c.migrateRecipeV2({ ...v2, stop: '' });
+  assert.equal(m.needsCheck, true);
+  assert.equal(m.steps[3].by, '');
+});
+
+test('scaleSteps scales to dose × ratio and reports per-step adds', () => {
+  const m = c.migrateRecipeV2(v2);
+  const s = c.scaleSteps(m, 15, 15);
+  assert.deepEqual(plain(s.map((x) => x.g)), [38, 90, 150, 225]);
+  assert.deepEqual(plain(s.map((x) => x.add)), [38, 52, 60, 75]);
+  assert.equal(c.recipeTotal(m), 300);
+  assert.equal(c.recipeRatio(m), 15);
+});
+
+test('phaseAt picks the step whose deadline has not passed', () => {
+  const m = c.migrateRecipeV2(v2);
+  assert.deepEqual(plain(c.phaseAt(m.steps, 10)), { kind: 'pour', idx: 0 });
+  assert.deepEqual(plain(c.phaseAt(m.steps, 40)), { kind: 'pour', idx: 1 });
+  assert.deepEqual(plain(c.phaseAt(m.steps, 9999)), { kind: 'end', idx: 4 });
+});
+
+test('phaseAt keeps a last step with no deadline active forever', () => {
+  const steps = [{ g: 50, by: '0:40', closed: false }, { g: 300, by: '', closed: false }];
+  assert.deepEqual(plain(c.phaseAt(steps, 9999)), { kind: 'pour', idx: 1 });
+});
+
+test('dialFor adds the zero offset, null when zero unknown', () => {
+  assert.equal(c.dialFor(17, 3), 20);
+  assert.equal(c.dialFor(17, -2), 15);
+  assert.equal(c.dialFor(17, null), null);
+});
+
+test('beansKey normalises case and whitespace', () => {
+  assert.equal(c.beansKey('  Ethiopia   Guji '), 'ethiopia guji');
+});
+
+test('normalizeBlob migrates v2 recipes and fills missing parts', () => {
+  const n = c.normalizeBlob({ recipes: [v2], log: [], v: 2 });
+  assert.equal(n.recipes[0].steps.length, 4);
+  assert.deepEqual(plain(n.beans), []);
+  assert.equal(n.grinder, null);
+  assert.equal(c.normalizeBlob({ log: [] }).recipes, null);
+});
+
+test('normalizeBlob never lets an empty recipe list wipe recipes', () => {
+  const n = c.normalizeBlob({ recipes: [], log: [{ id: 'e1' }], beans: ['A'], grinder: { zero: 3, history: [] }, v: 4 });
+  assert.equal(n.recipes, null);
+  assert.deepEqual(plain(n.beans), ['A']);
+  assert.equal(n.grinder.zero, 3);
+  assert.equal(n.log.length, 1);
+});
+
+test('validateRecipe reports falling grams and bad times', () => {
+  const m = c.migrateRecipeV2(v2);
+  assert.deepEqual(plain(c.validateRecipe(m)), []);
+  assert.ok(c.validateRecipe({ ...m, steps: [{ g: 50, by: '0:40' }, { g: 40, by: '1:00' }] }).length > 0);
+  assert.ok(c.validateRecipe({ ...m, steps: [{ g: 50, by: '1:00' }, { g: 90, by: '0:40' }] }).length > 0);
+  assert.ok(c.validateRecipe({ ...m, name: ' ' }).length > 0);
+  assert.ok(c.validateRecipe({ ...m, coffee: 0 }).length > 0);
+  assert.deepEqual(plain(c.validateRecipe({ ...m, steps: [{ g: 50, by: '0:40' }, { g: 90, by: '' }] })), []);
+});

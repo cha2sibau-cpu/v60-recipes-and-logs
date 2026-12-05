@@ -161,6 +161,83 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script id="core">
+/* ============================================================
+   CORE — pure logic, no DOM / storage. Tested by tests/core.test.mjs
+   (keep this block free of document/window/localStorage).
+   ============================================================ */
+function parseMS(s){
+  const m=String(s==null?'':s).trim().match(/^(\d{1,3}):([0-5]\d)$/);
+  return m?(+m[1])*60+(+m[2]):null;
+}
+function fmtMS(sec){
+  const t=Math.max(0,Math.floor(sec||0));
+  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+}
+function parseNum(s){
+  const n=parseFloat(String(s==null?'':s).trim().replace(',','.'));
+  return (isFinite(n)&&n>0)?n:null;
+}
+function beansKey(s){return (s||'').trim().replace(/\s+/g,' ').toLowerCase();}
+
+/* v2 recipe {pours:[{time,g}]} (start-of-pour) → v3 {steps:[{g,by,closed}]}
+   ("pour to g before by"). Step i's deadline is pour i+1's start; the last
+   step's deadline is the old stop time (flag the recipe when there is none). */
+function migrateRecipeV2(r){
+  const p=Array.isArray(r.pours)?r.pours:[];
+  const stop=(r.stop||'').trim();
+  return {id:r.id,name:r.name||'',coffee:+r.coffee||0,recTemp:r.recTemp||'',grind:null,
+    steps:p.map((x,i)=>({g:+x.g||0,by:i<p.length-1?(p[i+1].time||''):stop,closed:false})),
+    drawdown:stop,needsCheck:!stop};
+}
+function asV3(r){return (r&&Array.isArray(r.steps))?r:migrateRecipeV2(r||{});}
+function recipeTotal(r){const s=r.steps||[];return s.length?(+s[s.length-1].g||0):0;}
+function recipeRatio(r){return r.coffee>0?recipeTotal(r)/r.coffee:0;}
+function scaleSteps(r,dose,ratio){
+  const tot=recipeTotal(r), target=(dose||r.coffee)*(ratio||recipeRatio(r));
+  const f=tot>0?target/tot:1;
+  let prev=0;
+  return (r.steps||[]).map(s=>{const g=Math.round(s.g*f);const o={g,by:s.by,closed:!!s.closed,add:g-prev};prev=g;return o;});
+}
+/* Active step = first whose deadline is still ahead (or has no deadline). */
+function phaseAt(steps,elapsed){
+  for(let i=0;i<steps.length;i++){
+    const t=parseMS(steps[i].by);
+    if(t==null||t>elapsed)return {kind:'pour',idx:i};
+  }
+  return {kind:'end',idx:steps.length};
+}
+function dialFor(clicks,zero){return (zero==null||clicks==null)?null:clicks+zero;}
+
+/* Accept any backup/sync blob version (v2 recipes have pours). An empty
+   recipe list never replaces recipes (null = keep current). */
+function normalizeBlob(o){
+  o=o||{};
+  const rec=(Array.isArray(o.recipes)&&o.recipes.length)?o.recipes.map(asV3):null;
+  const g=o.grinder;
+  return {recipes:rec,
+    log:Array.isArray(o.log)?o.log:[],
+    beans:Array.isArray(o.beans)?o.beans:[],
+    grinder:(g&&typeof g==='object')?{zero:(typeof g.zero==='number')?g.zero:null,history:Array.isArray(g.history)?g.history:[]}:null};
+}
+function validateRecipe(r){
+  const err=[];
+  if(!(r.name||'').trim())err.push('Nama resep belum diisi.');
+  if(!(r.coffee>0))err.push('Dose kopi harus lebih dari 0.');
+  const s=r.steps||[];
+  if(!s.length)err.push('Minimal satu tahap tuang.');
+  let pg=0,pt=-1;
+  s.forEach((x,i)=>{
+    const n=i+1;
+    if(!(x.g>pg))err.push(`Tahap ${n}: gram harus lebih besar dari tahap sebelumnya.`);
+    pg=x.g;
+    const last=i===s.length-1, t=parseMS(x.by);
+    if(t==null){ if(!(last&&!(x.by||'').trim()))err.push(`Tahap ${n}: waktu harus format m:ss (mis. 0:40).`); }
+    else{ if(t<=pt)err.push(`Tahap ${n}: waktu harus lebih lambat dari tahap sebelumnya.`); pt=t; }
+  });
+  return err;
+}
+</script>
 <script>
 /* ============================================================
    CLOUD SYNC CONFIG — fill these in from your Supabase project
