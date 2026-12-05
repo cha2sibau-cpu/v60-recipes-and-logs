@@ -97,3 +97,31 @@ test('validateRecipe reports falling grams and bad times', () => {
   assert.ok(c.validateRecipe({ ...m, coffee: 0 }).length > 0);
   assert.deepEqual(plain(c.validateRecipe({ ...m, steps: [{ g: 50, by: '0:40' }, { g: 90, by: '' }] })), []);
 });
+
+test('normalizeBlob coerces recipe and log numbers so markup cannot ride in', () => {
+  const evil = '"><img src=x onerror=alert(1)>';
+  const n = c.normalizeBlob({
+    recipes: [{ id: 'x', name: 'N', coffee: evil, grind: evil, steps: [{ g: evil, by: '0:40', closed: 'yes' }], drawdown: '' }],
+    log: [{ id: 'e', dose: evil, ratio: '15', tot: evil, grindClicks: evil, grindZero: '3', ice: evil }],
+  });
+  const r = n.recipes[0];
+  assert.equal(r.coffee, 0); assert.equal(r.grind, null);
+  assert.equal(r.steps[0].g, 0); assert.equal(r.steps[0].closed, true);
+  const e = n.log[0];
+  assert.equal(e.dose, null); assert.equal(e.ratio, 15); assert.equal(e.tot, null);
+  assert.equal(e.grindClicks, null); assert.equal(e.grindZero, 3); assert.equal(e.ice, null);
+});
+
+test('upsertById replaces by id, appends when the id is gone', () => {
+  const list = [{ id: 'a', v: 1 }, { id: 'b', v: 2 }];
+  assert.deepEqual(plain(c.upsertById(list, { id: 'b', v: 9 })), [{ id: 'a', v: 1 }, { id: 'b', v: 9 }]);
+  assert.deepEqual(plain(c.upsertById([{ id: 'a', v: 1 }], { id: 'z', v: 3 })), [{ id: 'a', v: 1 }, { id: 'z', v: 3 }]);
+});
+
+test('importKind tells full backups from per-beans exports', () => {
+  assert.equal(c.importKind({ recipes: [], log: [], v: 4 }), 'full');
+  assert.equal(c.importKind({ log: [] }), 'full');
+  assert.equal(c.importKind({ beans: 'Kenya', log: [], v: 4 }), 'beans');
+  assert.equal(c.importKind({ foo: 1 }), 'invalid');
+  assert.equal(c.importKind(null), 'invalid');
+});

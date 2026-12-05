@@ -252,7 +252,36 @@ function migrateRecipeV2(r){
     steps:p.map((x,i)=>({g:+x.g||0,by:i<p.length-1?(p[i+1].time||''):stop,closed:false})),
     drawdown:stop,needsCheck:!stop};
 }
-function asV3(r){return (r&&Array.isArray(r.steps))?r:migrateRecipeV2(r||{});}
+/* finite number from a number or numeric string, else null (blocks markup in numeric fields) */
+function numOrNull(v){
+  const n=typeof v==='number'?v:(typeof v==='string'&&v.trim()!==''?Number(v.trim().replace(',','.')):NaN);
+  return isFinite(n)?n:null;
+}
+function str(v){return v==null?'':String(v);}
+function asV3(r){
+  r=(r&&typeof r==='object')?r:{};
+  if(!Array.isArray(r.steps))r=migrateRecipeV2(r);
+  return {id:str(r.id)||('r'+Math.random().toString(36).slice(2,9)),name:str(r.name),coffee:numOrNull(r.coffee)||0,
+    recTemp:str(r.recTemp),grind:numOrNull(r.grind)==null?null:Math.round(numOrNull(r.grind)),
+    steps:r.steps.map(s=>({g:numOrNull(s&&s.g)||0,by:str(s&&s.by).trim(),closed:!!(s&&s.closed)})),
+    drawdown:str(r.drawdown).trim(),needsCheck:!!r.needsCheck};
+}
+function asLogEntry(e){
+  const o=Object.assign({},e);
+  ['dose','ratio','tot','grindClicks','grindZero','ice'].forEach(k=>{if(k in o)o[k]=numOrNull(o[k]);});
+  return o;
+}
+function upsertById(list,item){
+  const i=list.findIndex(x=>x.id===item.id);
+  if(i<0)list.push(item);else list[i]=item;
+  return list;
+}
+/* 'full' backup/sync blob, 'beans' = one group from "↓ Unduh" (must not replace the log), else 'invalid' */
+function importKind(o){
+  if(!o||typeof o!=='object')return 'invalid';
+  if(typeof o.beans==='string')return 'beans';
+  return (Array.isArray(o.recipes)||Array.isArray(o.log))?'full':'invalid';
+}
 function recipeTotal(r){const s=r.steps||[];return s.length?(+s[s.length-1].g||0):0;}
 function recipeRatio(r){return r.coffee>0?recipeTotal(r)/r.coffee:0;}
 function scaleSteps(r,dose,ratio){
@@ -278,7 +307,7 @@ function normalizeBlob(o){
   const rec=(Array.isArray(o.recipes)&&o.recipes.length)?o.recipes.map(asV3):null;
   const g=o.grinder;
   return {recipes:rec,
-    log:Array.isArray(o.log)?o.log:[],
+    log:Array.isArray(o.log)?o.log.filter(e=>e&&typeof e==='object').map(asLogEntry):[],
     beans:Array.isArray(o.beans)?o.beans:[],
     grinder:(g&&typeof g==='object')?{zero:(typeof g.zero==='number')?g.zero:null,history:Array.isArray(g.history)?g.history:[]}:null};
 }
@@ -332,7 +361,7 @@ function loadRecipes(){
   return m;
 }
 function saveRecipes(r){localStorage.setItem(LS_R,JSON.stringify(r));touch();}
-function loadLog(){const v=readJSON(LS_L);return Array.isArray(v)?v:[];}
+function loadLog(){const v=readJSON(LS_L);return Array.isArray(v)?normalizeBlob({log:v}).log:[];}
 function saveLog(l){localStorage.setItem(LS_L,JSON.stringify(l));touch();}
 function loadBeans(){const v=readJSON(LS_B);return Array.isArray(v)?v:[];}
 function saveBeans(b){localStorage.setItem(LS_B,JSON.stringify(b));touch();}
@@ -555,12 +584,12 @@ function viewSetup(r){
     </div>
     <div class="row">
       <div class="field"><label>Dose (g)</label>
-        <input type="number" inputmode="decimal" step="0.1" value="${r1(B.dose)}" onchange="setDose(this.value)"></div>
+        <input type="text" inputmode="decimal" value="${esc(r1(B.dose))}" onchange="setDose(this.value)"></div>
       <div class="field"><label>Ratio</label>
         <select onchange="setRatio(this.value)">${ratioOptions(r,B.ratio)}</select></div>
     </div>
     <div class="field"><label>Grind — klik dari nol</label>
-      <input type="number" inputmode="numeric" placeholder="mis. 17" value="${B.grindClicks==null?'':B.grindClicks}" oninput="setGrind(this.value)">
+      <input type="number" inputmode="numeric" placeholder="mis. 17" value="${B.grindClicks==null?'':esc(B.grindClicks)}" oninput="setGrind(this.value)">
       <div class="hint" id="grindHint">${grindHintHTML(B.grindClicks)}</div></div>
     <div class="field"><label>Suhu air</label>
       <input placeholder="mis. 92°C" value="${esc(B.temp)}" oninput="B.temp=this.value;saveB()">
@@ -577,7 +606,7 @@ function viewSetup(r){
 function stepsListHTML(steps,activeIdx,drawdown){
   const anyClosed=steps.some(s=>s.closed);
   return steps.map((s,i)=>`<li id="st${i}" class="${i<activeIdx?'done':''}${i===activeIdx?' on':''}">
-      <span><span class="g">${s.g} g</span>${s.closed?' <span class="chip closed">Switch tutup</span>':''}</span>
+      <span><span class="g">${esc(s.g)} g</span>${s.closed?' <span class="chip closed">Switch tutup</span>':''}</span>
       <span class="t">${s.by?'sebelum '+esc(s.by):'—'}</span></li>`).join('')
     +`<li id="stEnd" class="end${activeIdx>=steps.length?' on':''}"><span>${anyClosed?'Release · draw-down':'Draw-down'}</span><span class="t">${drawdown?'target '+esc(drawdown):''}</span></li>`;
 }
@@ -705,8 +734,8 @@ function viewRecipes(){
   if(editDraft)return viewRecipeEdit();
   const list=recipes.map((r,i)=>`<button class="card" onclick="editRecipe(${i})">
       <div class="ch"><div class="cn">${esc(r.name)}</div>${r.needsCheck?'<span class="badge warn">Perlu dicek</span>':''}</div>
-      <div class="cm tn">${r1(r.coffee)} g · ${recipeTotal(r)} g · ${fmtRatio(recipeRatio(r))}${r.grind!=null?' · grind '+r.grind+' klik':''}${r.drawdown?' · selesai ~'+esc(r.drawdown):''}${r.recTemp?' · '+esc(r.recTemp):''}</div>
-      <div class="chips">${(r.steps||[]).map(s=>`<span class="chip${s.closed?' closed':''}">${s.g} g${s.by?' · &lt;'+esc(s.by):''}</span>`).join('')}</div>
+      <div class="cm tn">${r1(r.coffee)} g · ${recipeTotal(r)} g · ${fmtRatio(recipeRatio(r))}${r.grind!=null?' · grind '+esc(r.grind)+' klik':''}${r.drawdown?' · selesai ~'+esc(r.drawdown):''}${r.recTemp?' · '+esc(r.recTemp):''}</div>
+      <div class="chips">${(r.steps||[]).map(s=>`<span class="chip${s.closed?' closed':''}">${esc(s.g)} g${s.by?' · &lt;'+esc(s.by):''}</span>`).join('')}</div>
     </button>`).join('');
   return `<div class="wrap">
     <div class="eyebrow">Resep</div>
@@ -729,7 +758,7 @@ function leaveEditor(){if(confirmLeaveEditor()){render();window.scrollTo(0,0);}}
 function viewRecipeEdit(){
   const d=editDraft, n=d.steps.length;
   const rows=d.steps.map((s,i)=>`<div class="steprow">
-      <input type="number" inputmode="numeric" value="${s.g||''}" placeholder="g" oninput="draftStep(${i},'g',this.value)">
+      <input type="number" inputmode="numeric" value="${esc(s.g||'')}" placeholder="g" oninput="draftStep(${i},'g',this.value)">
       <input inputmode="numeric" value="${esc(s.by)}" placeholder="${i===n-1?'0:00 / kosong':'0:00'}" oninput="draftStep(${i},'by',this.value)">
       <button class="tog${s.closed?' on':''}" onclick="draftToggle(${i})">Tutup</button>
       <button class="xbtn" onclick="draftDelStep(${i})" ${n<=1?'disabled':''} aria-label="Hapus tahap">×</button>
@@ -743,9 +772,9 @@ function viewRecipeEdit(){
       <input value="${esc(d.name)}" placeholder="mis. Hario Switch 1:15" oninput="draftSet('name',this.value)"></div>
     <div class="row">
       <div class="field"><label>Dose (g)</label>
-        <input type="number" inputmode="decimal" value="${d.coffee||''}" oninput="draftSet('coffee',this.value)"></div>
+        <input type="text" inputmode="decimal" value="${esc(d.coffee||'')}" oninput="draftSet('coffee',this.value)"></div>
       <div class="field"><label>Grind (klik)</label>
-        <input type="number" inputmode="numeric" value="${d.grind==null?'':d.grind}" placeholder="opsional" oninput="draftSet('grind',this.value)"></div>
+        <input type="number" inputmode="numeric" value="${d.grind==null?'':esc(d.grind)}" placeholder="opsional" oninput="draftSet('grind',this.value)"></div>
     </div>
     <div class="row">
       <div class="field"><label>Suhu</label>
@@ -789,21 +818,24 @@ function saveDraft(){
   const errs=validateRecipe(d);
   if(errs.length){document.getElementById('draftErr').innerHTML=errs.map(esc).join('<br>');return;}
   d.needsCheck=false; d.drawdown=(d.drawdown||'').trim();
-  if(editIdx<0)recipes.push(d);else recipes[editIdx]=d;
+  recipes=upsertById(recipes,d);
   saveRecipes(recipes); editDraft=null; editIdx=-1; toast('Resep disimpan'); render();
 }
 function dupRecipe(){
-  if(editIdx<0)return;
+  const src=recipes.find(x=>x.id===editDraft.id);
+  if(editIdx<0||!src){toast('Resep belum tersimpan');return;}
   if(draftDirty()&&!confirm('Perubahan yang belum disimpan tidak ikut diduplikat. Lanjut?'))return;
-  const c=JSON.parse(JSON.stringify(recipes[editIdx]));
+  const c=JSON.parse(JSON.stringify(src));
   c.id='r'+Date.now(); c.name=c.name+' (salinan)';
   recipes.push(c); saveRecipes(recipes); toast('Resep diduplikat');
   openEditor(JSON.parse(JSON.stringify(c)),recipes.length-1);
 }
 function delRecipe(){
-  if(editIdx<0||recipes.length<=1)return;
-  if(!confirm('Hapus resep “'+recipes[editIdx].name+'”? Ini tidak bisa dibatalkan.'))return;
-  recipes.splice(editIdx,1); saveRecipes(recipes); editDraft=null; editIdx=-1; toast('Resep dihapus'); render();
+  const i=recipes.findIndex(x=>x.id===editDraft.id);
+  if(i<0){editDraft=null;editIdx=-1;render();return;}
+  if(recipes.length<=1)return;
+  if(!confirm('Hapus resep “'+recipes[i].name+'”? Ini tidak bisa dibatalkan.'))return;
+  recipes.splice(i,1); saveRecipes(recipes); editDraft=null; editIdx=-1; toast('Resep dihapus'); render();
 }
 
 /* ================= BEANS ================= */
@@ -890,13 +922,14 @@ function viewGrinder(){
     <div class="sub">Catat angka dial saat burr pas bersentuhan. Grind di brew dan log selalu ditulis dalam klik dari nol, jadi tetap bisa dibandingkan walau nolnya bergeser.</div>
     <div class="zero"><div class="v">${g.zero==null?'—':esc(g.zero)}</div><div class="eyebrow">Nol saat ini</div></div>
     <div class="field"><label>Nol baru</label>
-      <div class="row"><input id="zeroIn" type="number" inputmode="numeric" placeholder="mis. 3" value="${g.zero==null?'':esc(g.zero)}" onkeydown="if(event.key==='Enter')saveZero()">
+      <div class="row"><button class="xbtn" style="flex:0 0 44px;font-size:16px;font-weight:800;height:auto" onclick="flipZeroSign()" aria-label="Ganti tanda plus/minus">±</button><input id="zeroIn" type="text" inputmode="numeric" placeholder="mis. 3" value="${g.zero==null?'':esc(g.zero)}" onkeydown="if(event.key==='Enter')saveZero()">
       <button class="btn primary" style="flex:0 0 auto;width:auto;padding:0 20px" onclick="saveZero()">Simpan</button></div>
     </div>
     <div class="section"><div class="section-h"><h3>Riwayat nol</h3></div>
       ${hist?`<ul class="hist">${hist}</ul>`:'<div class="empty">Belum ada riwayat.</div>'}</div>
   </div>`;
 }
+function flipZeroSign(){const el=document.getElementById('zeroIn');const n=parseClicks(el.value);el.value=n==null?'-':String(-n);el.focus();}
 function saveZero(){
   const n=parseClicks(document.getElementById('zeroIn').value);
   if(n==null){toast('Isi angka nol dulu');return;}
@@ -919,21 +952,21 @@ function viewLog(){
     form=`<div class="card" style="border-color:var(--text)">
       <div class="eyebrow">${editing?'Edit entri':'Entri baru'}</div>
       <div class="cn" style="margin-top:6px">${esc(d.rname)}</div>
-      <div class="cm tn">${d.dose?r1(d.dose)+' g · ':''}${d.ratio?fmtRatio(d.ratio)+' · ':''}${d.tot||0} g air${d.ddTarget?' · target '+esc(d.ddTarget):''}</div>
+      <div class="cm tn">${d.dose?r1(d.dose)+' g · ':''}${d.ratio?fmtRatio(d.ratio)+' · ':''}${esc(d.tot||0)} g air${d.ddTarget?' · target '+esc(d.ddTarget):''}</div>
       <div class="field"><label>Beans</label>
         <select id="beansIn" onchange="logBeansChange(this)">${beansOptions(d.beans||'')}</select></div>
       <div class="row">
         <div class="field"><label>Grind (klik)</label>
-          <input id="grindIn" type="number" inputmode="numeric" value="${d.grindClicks==null?'':d.grindClicks}">
+          <input id="grindIn" type="number" inputmode="numeric" value="${d.grindClicks==null?'':esc(d.grindClicks)}" oninput="logDraft.grindClicks=parseClicks(this.value)">
           ${zero!=null?`<div class="hint tn">nol ${esc(zero)}</div>`:''}</div>
         <div class="field"><label>Draw-down</label>
-          <input id="ddIn" inputmode="numeric" placeholder="m:ss" value="${esc(d.ddActual||'')}"></div>
+          <input id="ddIn" inputmode="numeric" placeholder="m:ss" value="${esc(d.ddActual||'')}" oninput="logDraft.ddActual=this.value"></div>
       </div>
       ${d.legacyGrind?`<div class="hint">Grind lama: ${esc(d.legacyGrind)}</div>`:''}
       <div class="field"><label>Suhu air</label>
-        <input id="tempIn" placeholder="mis. 92°C" value="${esc(d.temp||'')}"></div>
+        <input id="tempIn" placeholder="mis. 92°C" value="${esc(d.temp||'')}" oninput="logDraft.temp=this.value"></div>
       <div class="field"><label>Catatan</label>
-        <textarea id="noteIn" placeholder="Rasa, apa yang mau diubah next time…">${esc(d.note||'')}</textarea></div>
+        <textarea id="noteIn" placeholder="Rasa, apa yang mau diubah next time…" oninput="logDraft.note=this.value">${esc(d.note||'')}</textarea></div>
       <div class="row" style="margin-top:16px">
         <button class="btn ghost" onclick="cancelEntry()">Batal</button>
         <button class="btn accent" onclick="saveEntry()">${editing?'Update':'Simpan'}</button>
@@ -1012,7 +1045,9 @@ function importData(input){
   rd.onload=()=>{
     try{
       const o=JSON.parse(rd.result);
-      if(!o||!(Array.isArray(o.recipes)||Array.isArray(o.log))){toast('File backup tidak valid');return;}
+      const kind=importKind(o);
+      if(kind==='beans'){toast('Ini file Unduh per-beans, bukan backup penuh');return;}
+      if(kind!=='full'){toast('File backup tidak valid');return;}
       if(!confirm('Import akan mengganti data saat ini. Lanjut?'))return;
       applyBlob(o); touch(); logDraft=null; editDraft=null; toast('Diimpor'); render();
     }catch(e){toast('File backup tidak valid');}
