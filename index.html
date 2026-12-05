@@ -271,6 +271,13 @@ function asLogEntry(e){
   ['dose','ratio','tot','grindClicks','grindZero','ice'].forEach(k=>{if(k in o)o[k]=numOrNull(o[k]);});
   return o;
 }
+/* scale every cumulative gram so the last step lands exactly on newTotal */
+function rescaleSteps(steps,newTotal){
+  const tot=steps.length?(+steps[steps.length-1].g||0):0;
+  if(!(newTotal>0)||!(tot>0))return steps.map(s=>Object.assign({},s));
+  return steps.map((s,i)=>Object.assign({},s,{g:i===steps.length-1?Math.round(newTotal):Math.round(s.g*newTotal/tot)}));
+}
+function parseRatio(s){return parseNum(String(s==null?'':s).replace(/^\s*1\s*:\s*/,''));}
 function upsertById(list,item){
   const i=list.findIndex(x=>x.id===item.id);
   if(i<0)list.push(item);else list[i]=item;
@@ -772,16 +779,19 @@ function viewRecipeEdit(){
       <input value="${esc(d.name)}" placeholder="mis. Hario Switch 1:15" oninput="draftSet('name',this.value)"></div>
     <div class="row">
       <div class="field"><label>Dose (g)</label>
-        <input type="text" inputmode="decimal" value="${esc(d.coffee||'')}" oninput="draftSet('coffee',this.value)"></div>
+        <input type="text" inputmode="decimal" value="${esc(d.coffee||'')}" onchange="draftDose(this.value)"></div>
+      <div class="field"><label>Ratio 1:</label>
+        <input id="draftRatio" type="text" inputmode="decimal" value="${esc(recipeRatio(d)?r1(recipeRatio(d)):'')}" placeholder="mis. 15" onchange="draftRatio(this.value)"></div>
+    </div>
+    <div class="hint">Ubah dose atau ratio → semua gram tahap ikut menyesuaikan. Setelah itu gram tiap tahap tetap bisa diubah manual.</div>
+    <div class="row">
       <div class="field"><label>Grind (klik)</label>
         <input type="number" inputmode="numeric" value="${d.grind==null?'':esc(d.grind)}" placeholder="opsional" oninput="draftSet('grind',this.value)"></div>
-    </div>
-    <div class="row">
       <div class="field"><label>Suhu</label>
         <input value="${esc(d.recTemp)}" placeholder="mis. 92°C" oninput="draftSet('recTemp',this.value)"></div>
-      <div class="field"><label>Target draw-down</label>
-        <input inputmode="numeric" value="${esc(d.drawdown)}" placeholder="mis. 3:30" oninput="draftSet('drawdown',this.value)"></div>
     </div>
+    <div class="field"><label>Target draw-down</label>
+      <input inputmode="numeric" value="${esc(d.drawdown)}" placeholder="mis. 3:30" oninput="draftSet('drawdown',this.value)"></div>
     <div class="section">
       <div class="section-h"><h3>Tahap</h3><span class="k tn" id="draftTot">total ${tot} g · ${fmtRatio(recipeRatio(d))}</span></div>
       <div class="steprow"><span class="hdr">Tuang sampai (g)</span><span class="hdr">Sebelum</span><span class="hdr">Switch</span><span></span></div>
@@ -805,8 +815,24 @@ function draftSet(f,v){
   else editDraft[f]=v;
   if(f==='coffee')updDraftTot();
 }
-function updDraftTot(){const el=document.getElementById('draftTot');
-  if(el)el.textContent='total '+recipeTotal(editDraft)+' g · '+fmtRatio(recipeRatio(editDraft));}
+/* dose change keeps the ratio (grams follow); ratio change keeps the dose (grams follow) */
+function draftDose(v){
+  const n=parseNum(v), oldRatio=recipeRatio(editDraft);
+  if(!n){render();return;}
+  editDraft.coffee=n;
+  if(oldRatio)editDraft.steps=rescaleSteps(editDraft.steps,n*oldRatio);
+  render();
+}
+function draftRatio(v){
+  const x=parseRatio(v);
+  if(!x||!(editDraft.coffee>0)){toast(editDraft.coffee>0?'Ratio tidak valid':'Isi dose dulu');render();return;}
+  editDraft.steps=rescaleSteps(editDraft.steps,editDraft.coffee*x);
+  render();
+}
+function updDraftTot(){const el=document.getElementById('draftTot'), rt=recipeRatio(editDraft);
+  if(el)el.textContent='total '+recipeTotal(editDraft)+' g · '+fmtRatio(rt);
+  const ri=document.getElementById('draftRatio');
+  if(ri&&document.activeElement!==ri)ri.value=rt?r1(rt):'';}
 function draftStep(i,f,v){const s=editDraft.steps[i];if(!s)return;
   if(f==='g'){s.g=parseNum(v)||0;updDraftTot();}else s.by=v.trim();}
 function draftToggle(i){const s=editDraft.steps[i];if(s){s.closed=!s.closed;render();}}

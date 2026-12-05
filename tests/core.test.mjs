@@ -125,3 +125,18 @@ test('importKind tells full backups from per-beans exports', () => {
   assert.equal(c.importKind({ foo: 1 }), 'invalid');
   assert.equal(c.importKind(null), 'invalid');
 });
+
+test('rescaleSteps scales every step so the last hits the new total', () => {
+  const steps = [{ g: 50, by: '0:40', closed: false }, { g: 120, by: '1:30', closed: true }, { g: 300, by: '2:00', closed: false }];
+  const out = c.rescaleSteps(steps, 250);
+  assert.deepEqual(plain(out.map((s) => s.g)), [42, 100, 250]);
+  assert.equal(out[1].closed, true); assert.equal(out[1].by, '1:30');
+  assert.deepEqual(plain(c.rescaleSteps(steps, 0).map((s) => s.g)), [50, 120, 300]); // invalid total → unchanged
+});
+
+test('parseRatio accepts 15, 15,5 and 1:15', () => {
+  assert.equal(c.parseRatio('15'), 15);
+  assert.equal(c.parseRatio('15,5'), 15.5);
+  assert.equal(c.parseRatio('1:16'), 16);
+  assert.equal(c.parseRatio(''), null);
+});
