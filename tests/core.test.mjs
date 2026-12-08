@@ -183,3 +183,27 @@ test('grinder conversion matches the site V60 rows', () => {
   assert.deepEqual(plain(c.bandsAt(545)).includes('V60'), true);
   assert.equal(plain(c.bandsAt(1500)).length, 0);
 });
+
+test('parseGrind rejects malformed input and normalises -0', () => {
+  assert.equal(c.parseGrind('1.9.3'), null);
+  assert.equal(c.parseGrind('-'), null);
+  assert.equal(c.parseGrind('1.'), null);
+  assert.equal(c.parseGrind('.5'), null);
+  assert.ok(Object.is(c.parseGrind('-0'), 0));
+  assert.ok(Object.is(c.parseGrind('-0.0.0'), 0));
+});
+
+test('fmtQAir is safe for non-finite and non-integer input', () => {
+  assert.equal(c.fmtQAir(NaN), '');
+  assert.equal(c.fmtQAir(Infinity), '');
+  assert.equal(c.fmtQAir(17.4), c.fmtQAir(17));
+  assert.equal(c.fmtQAir(17.5), c.fmtQAir(18));
+});
+
+test('imported grind numbers are rounded to whole clicks', () => {
+  const n = c.normalizeBlob({ log: [{ id: 'e1', grindClicks: 17.4, grindZero: 2.6 }], grinder: { zero: 1.4, history: [] } });
+  assert.equal(n.log[0].grindClicks, 17);
+  assert.equal(n.log[0].grindZero, 3);
+  assert.equal(n.grinder.zero, 1);
+  assert.equal(c.normalizeBlob({ grinder: { zero: 'x', history: [] } }).grinder.zero, null);
+});

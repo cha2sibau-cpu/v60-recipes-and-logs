@@ -49,7 +49,7 @@ Grinders are a small table `{id, name, maxUm, maxClicks}`; adding one is one lin
 
 ## Builder's calls (mine, correctable)
 - Two-part input `1.9` = `1.9.0`.
-- Zero (grinder tab) also accepts notation; negative zero stays plain clicks with ±.
+- Zero (grinder tab) is shown and entered in notation; negative zero is shown with a leading `-` (e.g. `-0.0.2`), and ± still flips the sign.
 - Dial picture: one ring of 10 numbers with 3 tick marks each, the target highlighted,
   rotation count shown as filled dots; plus a horizontal µm bar with method bands and a
   marker. Style A (black/white/orange), no new dependencies.
