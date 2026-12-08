@@ -156,3 +156,30 @@ test('parseRatio accepts 15, 15,5 and 1:15', () => {
   assert.equal(c.parseRatio('1:16'), 16);
   assert.equal(c.parseRatio(''), null);
 });
+
+test('Q Air notation parse/format', () => {
+  assert.equal(c.parseGrind('1.9.2'), 59);
+  assert.equal(c.parseGrind('1,9,2'), 59);
+  assert.equal(c.parseGrind(' 0.0.0 '), 0);
+  assert.equal(c.parseGrind('1.9'), 57);
+  assert.equal(c.parseGrind('59'), 59);
+  assert.equal(c.parseGrind('-2'), -2);
+  assert.equal(c.parseGrind('-0.0.2'), -2);
+  assert.equal(c.parseGrind('1.8.7'), null);
+  assert.equal(c.parseGrind('1.10.0'), null);
+  assert.equal(c.parseGrind(''), null);
+  assert.equal(c.parseGrind('abc'), null);
+  assert.equal(c.fmtQAir(59), '1.9.2');
+  assert.equal(c.fmtQAir(120), '4.0.0');
+  assert.equal(c.fmtQAir(-2), '-0.0.2');
+  assert.equal(c.grindLabel(59), '1.9.2 · 59 klik');
+  assert.equal(c.grindLabel(null), '');
+});
+
+test('grinder conversion matches the site V60 rows', () => {
+  assert.equal(Math.round(c.umFor('qair', 59)), 669);
+  assert.equal(c.convertClicks('c40', 20, 'qair'), 48);
+  assert.equal(c.fmtQAir(c.convertClicks('c40', 15, 'qair')), '1.2.0'); // V60 low end
+  assert.deepEqual(plain(c.bandsAt(545)).includes('V60'), true);
+  assert.equal(plain(c.bandsAt(1500)).length, 0);
+});

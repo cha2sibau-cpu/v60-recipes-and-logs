@@ -314,6 +314,43 @@ function phaseAt(steps,elapsed){
   return {kind:'end',idx:steps.length};
 }
 function dialFor(clicks,zero){return (zero==null||clicks==null)?null:clicks+zero;}
+/* ---- Q Air grind notation (rotation.number.tick; 30 clicks/rotation) ---- */
+function parseGrind(s){
+  if(s==null)return null;
+  if(typeof s==='number')return Number.isInteger(s)?s:null;
+  var t=String(s).trim().replace(/,/g,'.');
+  if(!t)return null;
+  if(/^-?\d+$/.test(t))return parseInt(t,10);
+  var m=/^(-?)(\d+)\.(\d)(?:\.([0-2]))?$/.exec(t);
+  if(!m)return null;
+  var n=parseInt(m[2],10)*30+parseInt(m[3],10)*3+(m[4]?parseInt(m[4],10):0);
+  return m[1]?-n:n;
+}
+function fmtQAir(clicks){
+  if(clicks==null)return '';
+  var neg=clicks<0,a=Math.abs(clicks),rem=a%30;
+  return (neg?'-':'')+Math.floor(a/30)+'.'+Math.floor(rem/3)+'.'+(rem%3);
+}
+function grindLabel(clicks){return clicks==null?'':fmtQAir(clicks)+' · '+clicks+' klik';}
+function grinders(){return [
+  {id:'qair',name:'1Zpresso Q Air',maxUm:1360,maxClicks:120},
+  {id:'c40',name:'Comandante C40 MK4',maxUm:1090,maxClicks:40}
+];}
+function umFor(id,clicks){
+  var g=grinders().filter(function(x){return x.id===id;})[0];
+  return clicks*g.maxUm/g.maxClicks;
+}
+function convertClicks(fromId,clicks,toId){
+  var um=umFor(fromId,clicks),g=grinders().filter(function(x){return x.id===toId;})[0];
+  return Math.round(um*g.maxClicks/g.maxUm);
+}
+function brewBands(){return [
+  {name:'Turkish',lo:40,hi:220},{name:'Espresso',lo:180,hi:380},{name:'Moka',lo:360,hi:660},
+  {name:'V60',lo:400,hi:700},{name:'Pour over',lo:410,hi:930},{name:'AeroPress',lo:320,hi:960},
+  {name:'Siphon',lo:375,hi:800},{name:'Steep-and-release',lo:450,hi:825},{name:'Cupping',lo:460,hi:850},
+  {name:'French press',lo:690,hi:1300},{name:'Cold brew',lo:800,hi:1400},{name:'Cold drip',lo:820,hi:1270}
+];}
+function bandsAt(um){return brewBands().filter(function(b){return b.lo<=um&&um<=b.hi;}).map(function(b){return b.name;});}
 
 /* Accept any backup/sync blob version (v2 recipes have pours). An empty
    recipe list never replaces recipes (null = keep current). */
