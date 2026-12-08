@@ -534,7 +534,8 @@ function fmtDate(e){
   if(e.at){try{return new Date(e.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}catch(x){}}
   return e.date||'';
 }
-function parseClicks(v){const n=parseInt(String(v).trim(),10);return isNaN(n)?null:n;}
+function grindBlur(el){const t=el.value.trim();if(!t)return;const n=parseGrind(t);
+  if(n==null)toast('Format grind: 1.9.2 atau jumlah klik');else el.value=fmtQAir(n);}
 
 /* ---------- wake lock (keep the screen on while brewing) ---------- */
 let wl=null;
@@ -613,8 +614,8 @@ function pickRecipe(i){
 function grindHintHTML(clicks){
   const z=loadGrinder().zero;
   if(z==null)return `Nol grinder belum diset. <button class="linkish" onclick="go('grinder')">Set nol di tab Grinder</button>`;
-  if(clicks==null)return `Nol saat ini: <b>${z}</b>`;
-  return `Putar dial ke <span class="dial tn">${dialFor(clicks,z)}</span> <span class="tn">(nol: ${z})</span>`;
+  if(clicks==null)return `Nol saat ini: <b>${esc(fmtQAir(z))}</b>`;
+  return `Putar dial ke <span class="dial tn">${esc(fmtQAir(dialFor(clicks,z)))}</span> <span class="tn">(${esc(clicks)} klik dari nol ${esc(fmtQAir(z))})</span>`;
 }
 function viewSetup(r){
   const steps=scaleSteps(r,B.dose,B.ratio), tot=steps.length?steps[steps.length-1].g:0;
@@ -640,8 +641,8 @@ function viewSetup(r){
       <div class="field"><label>Ratio</label>
         <select onchange="setRatio(this.value)">${ratioOptions(r,B.ratio)}</select></div>
     </div>
-    <div class="field"><label>Grind — klik dari nol</label>
-      <input type="number" inputmode="numeric" placeholder="mis. 17" value="${B.grindClicks==null?'':esc(B.grindClicks)}" oninput="setGrind(this.value)">
+    <div class="field"><label>Grind (Q Air)</label>
+      <input type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(B.grindClicks))}" oninput="setGrind(this.value)" onchange="grindBlur(this)">
       <div class="hint" id="grindHint">${grindHintHTML(B.grindClicks)}</div></div>
     <div class="field"><label>Suhu air</label>
       <input placeholder="mis. 92°C" value="${esc(B.temp)}" oninput="B.temp=this.value;saveB()">
@@ -664,7 +665,7 @@ function stepsListHTML(steps,activeIdx,drawdown){
 }
 function setDose(v){const n=parseNum(v);if(n)B.dose=n;saveB();render();}
 function setRatio(v){const n=parseNum(v);if(n)B.ratio=n;saveB();render();}
-function setGrind(v){B.grindClicks=parseClicks(v);saveB();
+function setGrind(v){B.grindClicks=parseGrind(v);saveB();
   const h=document.getElementById('grindHint');if(h)h.innerHTML=grindHintHTML(B.grindClicks);}
 function startBrew(){
   const r=curRecipe(); if(!r)return;
@@ -786,7 +787,7 @@ function viewRecipes(){
   if(editDraft)return viewRecipeEdit();
   const list=recipes.map((r,i)=>`<button class="card" onclick="editRecipe(${i})">
       <div class="ch"><div class="cn">${esc(r.name)}</div>${r.needsCheck?'<span class="badge warn">Perlu dicek</span>':''}</div>
-      <div class="cm tn">${r1(r.coffee)} g · ${recipeTotal(r)} g · ${fmtRatio(recipeRatio(r))}${r.grind!=null?' · grind '+esc(r.grind)+' klik':''}${r.drawdown?' · selesai ~'+esc(r.drawdown):''}${r.recTemp?' · '+esc(r.recTemp):''}</div>
+      <div class="cm tn">${r1(r.coffee)} g · ${recipeTotal(r)} g · ${fmtRatio(recipeRatio(r))}${r.grind!=null?' · grind '+esc(grindLabel(r.grind)):''}${r.drawdown?' · selesai ~'+esc(r.drawdown):''}${r.recTemp?' · '+esc(r.recTemp):''}</div>
       <div class="chips">${(r.steps||[]).map(s=>`<span class="chip${s.closed?' closed':''}">${esc(s.g)} g${s.by?' · &lt;'+esc(s.by):''}</span>`).join('')}</div>
     </button>`).join('');
   return `<div class="wrap">
@@ -830,8 +831,8 @@ function viewRecipeEdit(){
     </div>
     <div class="hint">Ubah dose atau ratio → semua gram tahap ikut menyesuaikan. Setelah itu gram tiap tahap tetap bisa diubah manual.</div>
     <div class="row">
-      <div class="field"><label>Grind (klik)</label>
-        <input type="number" inputmode="numeric" value="${d.grind==null?'':esc(d.grind)}" placeholder="opsional" oninput="draftSet('grind',this.value)"></div>
+      <div class="field"><label>Grind (Q Air)</label>
+        <input type="text" inputmode="decimal" value="${esc(fmtQAir(d.grind))}" placeholder="mis. 1.9.2" oninput="draftSet('grind',this.value)" onchange="grindBlur(this)"></div>
       <div class="field"><label>Suhu</label>
         <input value="${esc(d.recTemp)}" placeholder="mis. 92°C" oninput="draftSet('recTemp',this.value)"></div>
     </div>
@@ -856,7 +857,7 @@ function viewRecipeEdit(){
 }
 function draftSet(f,v){
   if(f==='coffee')editDraft.coffee=parseNum(v)||0;
-  else if(f==='grind')editDraft.grind=parseClicks(v);
+  else if(f==='grind')editDraft.grind=parseGrind(v);
   else editDraft[f]=v;
   if(f==='coffee')updDraftTot();
 }
@@ -987,32 +988,32 @@ function delBean(i){const b=loadBeans();if(i>=b.length)return;
 function viewGrinder(){
   const g=loadGrinder();
   const hist=g.history.map(h=>{let d='';try{d=new Date(h.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}catch(e){}
-      return `<li><span>${esc(d)}</span><span><b>${esc(h.zero)}</b></span></li>`;}).join('');
+      return `<li><span>${esc(d)}</span><span><b>${esc(fmtQAir(h.zero))}</b></span></li>`;}).join('');
   return `<div class="wrap">
     <div class="eyebrow">Grinder</div>
     <div class="title">1Zpresso Q Air</div>
     <div class="sub">Catat angka dial saat burr pas bersentuhan. Grind di brew dan log selalu ditulis dalam klik dari nol, jadi tetap bisa dibandingkan walau nolnya bergeser.</div>
-    <div class="zero"><div class="v">${g.zero==null?'—':esc(g.zero)}</div><div class="eyebrow">Nol saat ini</div></div>
+    <div class="zero"><div class="v">${g.zero==null?'—':esc(fmtQAir(g.zero))}</div><div class="eyebrow">Nol saat ini</div></div>
     <div class="field"><label>Nol baru</label>
-      <div class="row"><button class="xbtn" style="flex:0 0 44px;font-size:16px;font-weight:800;height:auto" onclick="flipZeroSign()" aria-label="Ganti tanda plus/minus">±</button><input id="zeroIn" type="text" inputmode="numeric" placeholder="mis. 3" value="${g.zero==null?'':esc(g.zero)}" onkeydown="if(event.key==='Enter')saveZero()">
+      <div class="row"><button class="xbtn" style="flex:0 0 44px;font-size:16px;font-weight:800;height:auto" onclick="flipZeroSign()" aria-label="Ganti tanda plus/minus">±</button><input id="zeroIn" type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(g.zero))}" onchange="grindBlur(this)" onkeydown="if(event.key==='Enter')saveZero()">
       <button class="btn primary" style="flex:0 0 auto;width:auto;padding:0 20px" onclick="saveZero()">Simpan</button></div>
     </div>
     <div class="section"><div class="section-h"><h3>Riwayat nol</h3></div>
       ${hist?`<ul class="hist">${hist}</ul>`:'<div class="empty">Belum ada riwayat.</div>'}</div>
   </div>`;
 }
-function flipZeroSign(){const el=document.getElementById('zeroIn');const n=parseClicks(el.value);el.value=n==null?'-':String(-n);el.focus();}
+function flipZeroSign(){const el=document.getElementById('zeroIn');const n=parseGrind(el.value);el.value=n==null?'-':fmtQAir(-n);el.focus();}
 function saveZero(){
-  const n=parseClicks(document.getElementById('zeroIn').value);
-  if(n==null){toast('Isi angka nol dulu');return;}
+  const zt=document.getElementById('zeroIn').value.trim(), n=parseGrind(zt);
+  if(n==null){toast(zt?'Format grind: 1.9.2 atau jumlah klik':'Isi angka nol dulu');return;}
   if(n===loadGrinder().zero){toast('Nol tidak berubah');return;}
-  setGrinderZero(n); toast('Nol disimpan: '+n); render();
+  setGrinderZero(n); toast('Nol disimpan: '+fmtQAir(n)); render();
 }
 
 /* ================= LOG ================= */
 let logDraft=null, _logGroups=[];
 function grindTxt(e){
-  if(e.grindClicks!=null)return e.grindClicks+' klik'+(e.grindZero!=null?' (nol '+e.grindZero+')':'');
+  if(e.grindClicks!=null)return grindLabel(e.grindClicks)+(e.grindZero!=null?' (nol '+fmtQAir(e.grindZero)+')':'');
   return e.grind?('grind '+e.grind):'';
 }
 function viewLog(){
@@ -1028,9 +1029,9 @@ function viewLog(){
       <div class="field"><label>Beans</label>
         <select id="beansIn" onchange="logBeansChange(this)">${beansOptions(d.beans||'')}</select></div>
       <div class="row">
-        <div class="field"><label>Grind (klik)</label>
-          <input id="grindIn" type="number" inputmode="numeric" value="${d.grindClicks==null?'':esc(d.grindClicks)}" oninput="logDraft.grindClicks=parseClicks(this.value)">
-          ${zero!=null?`<div class="hint tn">nol ${esc(zero)}</div>`:''}</div>
+        <div class="field"><label>Grind (Q Air)</label>
+          <input id="grindIn" type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(d.grindClicks))}" oninput="logDraft.grindClicks=parseGrind(this.value)" onchange="grindBlur(this)">
+          ${zero!=null?`<div class="hint tn">nol ${esc(fmtQAir(zero))}</div>`:''}</div>
         <div class="field"><label>Draw-down</label>
           <input id="ddIn" inputmode="numeric" placeholder="m:ss" value="${esc(d.ddActual||'')}" oninput="logDraft.ddActual=this.value" onchange="this.value=normMS(this.value);logDraft.ddActual=this.value"></div>
       </div>
@@ -1138,7 +1139,8 @@ function cancelEntry(){logDraft=null;render();}
 function saveEntry(){
   const d=logDraft;
   const beans=document.getElementById('beansIn').value.replace('__new__','').trim();
-  const grindClicks=parseClicks(document.getElementById('grindIn').value);
+  const gTxt=document.getElementById('grindIn').value.trim(), grindClicks=parseGrind(gTxt);
+  if(gTxt&&grindClicks==null){toast('Format grind: 1.9.2 atau jumlah klik');return;}
   const temp=document.getElementById('tempIn').value.trim();
   const ddActual=normMS(document.getElementById('ddIn').value);
   const note=document.getElementById('noteIn').value.trim();
