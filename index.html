@@ -179,6 +179,19 @@
     font-variant-numeric:tabular-nums}
   .hist li span:first-child{color:var(--muted)}
 
+  .dialsvg{display:block;width:100%;max-width:260px;margin:16px auto 0}
+  .bands{margin-top:18px}
+  .band{display:flex;align-items:center;gap:8px;height:16px;font-size:10px;color:var(--muted)}
+  .band .bn{flex:0 0 92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .band.on .bn{color:var(--text);font-weight:800}
+  .band .bt{position:relative;flex:1;height:100%}
+  .band .bb{position:absolute;top:5px;height:6px;border-radius:3px;background:var(--line)}
+  .band.on .bb{background:var(--text)}
+  .band .bm{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--accent)}
+  .bcap{font-size:13px;margin-top:12px;line-height:1.5}
+  .conv-out{font-size:15px;margin-top:6px}
+  .conv-out .big{font-size:40px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:0 4px}
+
   /* ---------- log ---------- */
   .grp{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:26px;
     padding-bottom:8px;border-bottom:2px solid var(--rule)}
@@ -985,6 +998,49 @@ function delBean(i){const b=loadBeans();if(i>=b.length)return;
   b.splice(i,1);saveBeans(b);render();}
 
 /* ================= GRINDER ================= */
+let gReadClicks=null, gConv={from:'c40',clicks:null};
+function dialSVG(clicks){
+  if(clicks==null||isNaN(clicks))return '';
+  var cur=((clicks%30)+30)%30, rot=Math.max(0,Math.min(4,Math.floor(clicks/30)));
+  if(clicks<0)cur=-1;
+  var pt=function(r,i){var a=i*12*Math.PI/180;return [100+r*Math.sin(a),100-r*Math.cos(a)];};
+  var out='<svg class="dialsvg" viewBox="0 0 200 200" role="img" aria-label="'+esc(fmtQAir(clicks))+'" xmlns="http://www.w3.org/2000/svg">';
+  for(var i=0;i<30;i++){
+    var on=i===cur,a=pt(on?78:84,i),b=pt(94,i);
+    out+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+(on?'var(--accent)':'#111')+'" stroke-width="'+(on?3.5:1.5)+'" stroke-linecap="round"/>';
+  }
+  for(var n=0;n<10;n++){
+    var t=pt(64,n*3+1),hit=cur>=0&&Math.floor(cur/3)===n;
+    out+='<text x="'+t[0].toFixed(1)+'" y="'+(t[1]+5).toFixed(1)+'" text-anchor="middle" font-size="'+(hit?17:13)+'" font-weight="'+(hit?800:600)+'" fill="'+(hit?'var(--accent)':'#737373')+'">'+n+'</text>';
+  }
+  out+='<text x="100" y="98" text-anchor="middle" font-size="26" font-weight="800" fill="#111" style="font-variant-numeric:tabular-nums">'+esc(fmtQAir(clicks))+'</text>';
+  out+='<text x="100" y="114" text-anchor="middle" font-size="10" fill="#737373">'+esc(clicks)+' klik</text>';
+  for(var d=0;d<4;d++)out+='<circle cx="'+(85+d*10)+'" cy="128" r="3.2" fill="'+(d<rot?'var(--accent)':'none')+'" stroke="var(--accent)" stroke-width="1.2"/>';
+  return out+'</svg>';
+}
+function bandBarHTML(um){
+  var pct=function(v){return Math.max(0,Math.min(100,v/14));},hit=bandsAt(um),mk=pct(um).toFixed(2);
+  var rows=brewBands().map(function(b){
+    return '<div class="band'+(b.name==='V60'?' on':'')+'"><span class="bn">'+esc(b.name)+'</span><span class="bt"><span class="bb" style="left:'+pct(b.lo).toFixed(2)+'%;width:'+(pct(b.hi)-pct(b.lo)).toFixed(2)+'%"></span><span class="bm" style="left:'+mk+'%"></span></span></div>';
+  }).join('');
+  return '<div class="bands" aria-hidden="true">'+rows+'</div><div class="bcap tn">≈ '+Math.round(um)+' µm · cocok untuk: '+(esc(hit.join(', '))||'—')+'</div>';
+}
+function readerHTML(clicks){
+  if(clicks==null)return '<div class="hint">Ketik setting (mis. 1.9.2) atau jumlah klik untuk melihat posisinya di dial.</div>';
+  return dialSVG(clicks)+bandBarHTML(umFor('qair',clicks));
+}
+function gReadInput(v){gReadClicks=parseGrind(v);var el=document.getElementById('gRead');if(el)el.innerHTML=readerHTML(gReadClicks);}
+function convHTML(){
+  var n=gConv.clicks;
+  if(n==null)return '<div class="hint">Isi jumlah klik di grinder itu.</div>';
+  var q=convertClicks(gConv.from,n,'qair');
+  return '<div class="conv-out">Q Air ≈<span class="big">'+esc(fmtQAir(q))+'</span>· '+esc(q)+' klik</div>'+dialSVG(q)
+    +'<button class="btn" style="margin-top:12px" onclick="gUseConv()">Pakai di Baca setting</button>';
+}
+function gConvFrom(id){gConv.from=id;gConvUpdate();}
+function gConvIn(v){var n=parseInt(String(v).trim(),10);gConv.clicks=(isNaN(n)||n<0)?null:n;gConvUpdate();}
+function gConvUpdate(){var el=document.getElementById('gConvOut');if(el)el.innerHTML=convHTML();}
+function gUseConv(){if(gConv.clicks==null)return;gReadClicks=convertClicks(gConv.from,gConv.clicks,'qair');render();}
 function viewGrinder(){
   const g=loadGrinder();
   const hist=g.history.map(h=>{let d='';try{d=new Date(h.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}catch(e){}
@@ -998,6 +1054,17 @@ function viewGrinder(){
       <div class="row"><button class="xbtn" style="flex:0 0 44px;font-size:16px;font-weight:800;height:auto" onclick="flipZeroSign()" aria-label="Ganti tanda plus/minus">±</button><input id="zeroIn" type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(g.zero))}" onchange="grindBlur(this)" onkeydown="if(event.key==='Enter')saveZero()">
       <button class="btn primary" style="flex:0 0 auto;width:auto;padding:0 20px" onclick="saveZero()">Simpan</button></div>
     </div>
+    <div class="section"><div class="section-h"><h3>Baca setting</h3></div>
+      <div class="field"><label>Setting Q Air</label>
+        <input type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(gReadClicks))}" oninput="gReadInput(this.value)" onchange="grindBlur(this)"></div>
+      <div id="gRead">${readerHTML(gReadClicks)}</div></div>
+    <div class="section"><div class="section-h"><h3>Konversi dari grinder lain</h3></div>
+      <div class="row">
+        <div class="field"><label>Grinder</label><select onchange="gConvFrom(this.value)">${grinders().filter(x=>x.id!=='qair').map(x=>`<option value="${esc(x.id)}"${x.id===gConv.from?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>Klik</label><input type="text" inputmode="numeric" placeholder="mis. 20" value="${gConv.clicks==null?'':esc(gConv.clicks)}" oninput="gConvIn(this.value)"></div>
+      </div>
+      <div id="gConvOut">${convHTML()}</div>
+      <div class="hint">Perkiraan dari ukuran mikron (honestcoffeeguide.com). Burr beda bentuk — anggap titik awal, setel lagi pakai rasa.</div></div>
     <div class="section"><div class="section-h"><h3>Riwayat nol</h3></div>
       ${hist?`<ul class="hist">${hist}</ul>`:'<div class="empty">Belum ada riwayat.</div>'}</div>
   </div>`;
