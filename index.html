@@ -228,10 +228,18 @@
    CORE — pure logic, no DOM / storage. Tested by tests/core.test.mjs
    (keep this block free of document/window/localStorage).
    ============================================================ */
+/* m:ss, also m.ss / m,ss / "m ss", or digits only (iOS number pad has no ":"):
+   "130" → 1:30, "45" → 0:45. Seconds must be 00–59. */
 function parseMS(s){
-  const m=String(s==null?'':s).trim().match(/^(\d{1,3}):([0-5]\d)$/);
-  return m?(+m[1])*60+(+m[2]):null;
+  const t=String(s==null?'':s).trim();
+  let m=t.match(/^(\d{1,3})\s*[:.,\s]\s*([0-5]\d)$/);
+  if(m)return (+m[1])*60+(+m[2]);
+  if(!/^\d{1,5}$/.test(t))return null;
+  const ss=+t.slice(-2), mm=+(t.slice(0,-2)||0);
+  return ss<60?mm*60+ss:null;
 }
+/* rewrite a time the user typed to canonical m:ss; leave anything unparseable as typed */
+function normMS(s){const t=String(s==null?'':s).trim(),n=parseMS(t);return n==null?t:fmtMS(n);}
 function fmtMS(sec){
   const t=Math.max(0,Math.floor(sec||0));
   return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
@@ -330,7 +338,7 @@ function validateRecipe(r){
     if(!(x.g>pg))err.push(`Tahap ${n}: gram harus lebih besar dari tahap sebelumnya.`);
     pg=x.g;
     const last=i===s.length-1, t=parseMS(x.by);
-    if(t==null){ if(!(last&&!(x.by||'').trim()))err.push(`Tahap ${n}: waktu harus format m:ss (mis. 0:40).`); }
+    if(t==null){ if(!(last&&!(x.by||'').trim()))err.push(`Tahap ${n}: waktu harus format m:ss (mis. 0:40 atau 040).`); }
     else{ if(t<=pt)err.push(`Tahap ${n}: waktu harus lebih lambat dari tahap sebelumnya.`); pt=t; }
   });
   return err;
@@ -766,7 +774,7 @@ function viewRecipeEdit(){
   const d=editDraft, n=d.steps.length;
   const rows=d.steps.map((s,i)=>`<div class="steprow">
       <input type="number" inputmode="numeric" value="${esc(s.g||'')}" placeholder="g" oninput="draftStep(${i},'g',this.value)">
-      <input inputmode="numeric" value="${esc(s.by)}" placeholder="${i===n-1?'0:00 / kosong':'0:00'}" oninput="draftStep(${i},'by',this.value)">
+      <input inputmode="numeric" value="${esc(s.by)}" placeholder="${i===n-1?'0:00 / kosong':'0:00'}" oninput="draftStep(${i},'by',this.value)" onchange="this.value=normMS(this.value);draftStep(${i},'by',this.value)">
       <button class="tog${s.closed?' on':''}" onclick="draftToggle(${i})">Tutup</button>
       <button class="xbtn" onclick="draftDelStep(${i})" ${n<=1?'disabled':''} aria-label="Hapus tahap">×</button>
     </div>`).join('');
@@ -791,7 +799,7 @@ function viewRecipeEdit(){
         <input value="${esc(d.recTemp)}" placeholder="mis. 92°C" oninput="draftSet('recTemp',this.value)"></div>
     </div>
     <div class="field"><label>Target draw-down</label>
-      <input inputmode="numeric" value="${esc(d.drawdown)}" placeholder="mis. 3:30" oninput="draftSet('drawdown',this.value)"></div>
+      <input inputmode="numeric" value="${esc(d.drawdown)}" placeholder="mis. 3:30" oninput="draftSet('drawdown',this.value)" onchange="this.value=normMS(this.value);draftSet('drawdown',this.value)"></div>
     <div class="section">
       <div class="section-h"><h3>Tahap</h3><span class="k tn" id="draftTot">total ${tot} g · ${fmtRatio(recipeRatio(d))}</span></div>
       <div class="steprow"><span class="hdr">Tuang sampai (g)</span><span class="hdr">Sebelum</span><span class="hdr">Switch</span><span></span></div>
@@ -843,7 +851,8 @@ function saveDraft(){
   const d=editDraft; d.name=(d.name||'').trim();
   const errs=validateRecipe(d);
   if(errs.length){document.getElementById('draftErr').innerHTML=errs.map(esc).join('<br>');return;}
-  d.needsCheck=false; d.drawdown=(d.drawdown||'').trim();
+  d.needsCheck=false; d.drawdown=normMS(d.drawdown);
+  d.steps.forEach(x=>{x.by=normMS(x.by);});
   recipes=upsertById(recipes,d);
   saveRecipes(recipes); editDraft=null; editIdx=-1; toast('Resep disimpan'); render();
 }
@@ -986,7 +995,7 @@ function viewLog(){
           <input id="grindIn" type="number" inputmode="numeric" value="${d.grindClicks==null?'':esc(d.grindClicks)}" oninput="logDraft.grindClicks=parseClicks(this.value)">
           ${zero!=null?`<div class="hint tn">nol ${esc(zero)}</div>`:''}</div>
         <div class="field"><label>Draw-down</label>
-          <input id="ddIn" inputmode="numeric" placeholder="m:ss" value="${esc(d.ddActual||'')}" oninput="logDraft.ddActual=this.value"></div>
+          <input id="ddIn" inputmode="numeric" placeholder="m:ss" value="${esc(d.ddActual||'')}" oninput="logDraft.ddActual=this.value" onchange="this.value=normMS(this.value);logDraft.ddActual=this.value"></div>
       </div>
       ${d.legacyGrind?`<div class="hint">Grind lama: ${esc(d.legacyGrind)}</div>`:''}
       <div class="field"><label>Suhu air</label>
@@ -1094,9 +1103,9 @@ function saveEntry(){
   const beans=document.getElementById('beansIn').value.replace('__new__','').trim();
   const grindClicks=parseClicks(document.getElementById('grindIn').value);
   const temp=document.getElementById('tempIn').value.trim();
-  const ddActual=document.getElementById('ddIn').value.trim();
+  const ddActual=normMS(document.getElementById('ddIn').value);
   const note=document.getElementById('noteIn').value.trim();
-  if(ddActual&&parseMS(ddActual)==null){toast('Draw-down pakai format m:ss');return;}
+  if(ddActual&&parseMS(ddActual)==null){toast('Draw-down pakai format m:ss (mis. 3:30 atau 330)');return;}
   const zeroNow=loadGrinder().zero;
   const log=loadLog();
   if(d.editId){

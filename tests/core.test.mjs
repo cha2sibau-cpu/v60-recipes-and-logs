@@ -14,6 +14,22 @@ test('parseMS / fmtMS convert m:ss and seconds', () => {
   assert.equal(c.parseMS(''), null);
   assert.equal(c.parseMS('abc'), null);
   assert.equal(c.fmtMS(75), '1:15');
+});
+
+test('parseMS accepts input without a colon (iOS number pad)', () => {
+  assert.equal(c.parseMS('130'), 90);
+  assert.equal(c.parseMS('045'), 45);
+  assert.equal(c.parseMS('45'), 45);
+  assert.equal(c.parseMS('5'), 5);
+  assert.equal(c.parseMS('1030'), 630);
+  assert.equal(c.parseMS('1.30'), 90);
+  assert.equal(c.parseMS('1,30'), 90);
+  assert.equal(c.parseMS('90'), null);
+  assert.equal(c.parseMS('175'), null);
+  assert.equal(c.parseMS('1:75'), null);
+  assert.equal(c.normMS(' 130 '), '1:30');
+  assert.equal(c.normMS('1:5x'), '1:5x');
+  assert.equal(c.normMS(''), '');
   assert.equal(c.fmtMS(-3), '0:00');
 });
 
