@@ -347,7 +347,8 @@ function fmtQAir(clicks){
   var neg=clicks<0,a=Math.abs(clicks),rem=a%30;
   return (neg?'-':'')+Math.floor(a/30)+'.'+Math.floor(rem/3)+'.'+(rem%3);
 }
-function grindLabel(clicks){return clicks==null?'':fmtQAir(clicks)+' · '+clicks+' klik';}
+function fmtClicks(clicks){return (clicks==null||!isFinite(clicks))?'':String(Math.round(clicks));}
+function grindLabel(clicks){return clicks==null?'':fmtClicks(clicks)+' klik';}
 function grinders(){return [
   {id:'qair',name:'1Zpresso Q Air',maxUm:1360,maxClicks:120},
   {id:'c40',name:'Comandante C40 MK4',maxUm:1090,maxClicks:40}
@@ -551,7 +552,7 @@ function fmtDate(e){
   return e.date||'';
 }
 function grindBlur(el){const t=el.value.trim();if(!t)return;const n=parseGrind(t);
-  if(n==null)toast('Format grind: 1.9.2 atau jumlah klik');else el.value=fmtQAir(n);}
+  if(n==null)toast('Isi grind sebagai jumlah klik, mis. 55');else el.value=fmtClicks(n);}
 
 /* ---------- wake lock (keep the screen on while brewing) ---------- */
 let wl=null;
@@ -630,8 +631,8 @@ function pickRecipe(i){
 function grindHintHTML(clicks){
   const z=loadGrinder().zero;
   if(z==null)return `Nol grinder belum diset. <button class="linkish" onclick="go('grinder')">Set nol di tab Grinder</button>`;
-  if(clicks==null)return `Nol saat ini: <b>${esc(fmtQAir(z))}</b>`;
-  return `Putar dial ke <span class="dial tn">${esc(fmtQAir(dialFor(clicks,z)))}</span> <span class="tn">(${esc(clicks)} klik dari nol ${esc(fmtQAir(z))})</span>`;
+  if(clicks==null)return `Nol saat ini: <b>${esc(grindLabel(z))}</b>`;
+  return `Putar dial ke <span class="dial tn">${esc(grindLabel(dialFor(clicks,z)))}</span> <span class="tn">(${esc(clicks)} klik dari nol ${esc(fmtClicks(z))})</span>`;
 }
 function viewSetup(r){
   const steps=scaleSteps(r,B.dose,B.ratio), tot=steps.length?steps[steps.length-1].g:0;
@@ -657,8 +658,8 @@ function viewSetup(r){
       <div class="field"><label>Ratio</label>
         <select onchange="setRatio(this.value)">${ratioOptions(r,B.ratio)}</select></div>
     </div>
-    <div class="field"><label>Grind (Q Air)</label>
-      <input type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(B.grindClicks))}" oninput="setGrind(this.value)" onchange="grindBlur(this)">
+    <div class="field"><label>Grind (klik)</label>
+      <input type="text" inputmode="numeric" placeholder="mis. 55" value="${esc(fmtClicks(B.grindClicks))}" oninput="setGrind(this.value)" onchange="grindBlur(this)">
       <div class="hint" id="grindHint">${grindHintHTML(B.grindClicks)}</div></div>
     <div class="field"><label>Suhu air</label>
       <input placeholder="mis. 92°C" value="${esc(B.temp)}" oninput="B.temp=this.value;saveB()">
@@ -847,8 +848,8 @@ function viewRecipeEdit(){
     </div>
     <div class="hint">Ubah dose atau ratio → semua gram tahap ikut menyesuaikan. Setelah itu gram tiap tahap tetap bisa diubah manual.</div>
     <div class="row">
-      <div class="field"><label>Grind (Q Air)</label>
-        <input id="draftGrind" type="text" inputmode="decimal" value="${esc(fmtQAir(d.grind))}" placeholder="mis. 1.9.2" oninput="draftSet('grind',this.value)" onchange="grindBlur(this)"></div>
+      <div class="field"><label>Grind (klik)</label>
+        <input id="draftGrind" type="text" inputmode="numeric" value="${esc(fmtClicks(d.grind))}" placeholder="mis. 55" oninput="draftSet('grind',this.value)" onchange="grindBlur(this)"></div>
       <div class="field"><label>Suhu</label>
         <input value="${esc(d.recTemp)}" placeholder="mis. 92°C" oninput="draftSet('recTemp',this.value)"></div>
     </div>
@@ -903,7 +904,7 @@ function draftAddStep(){const s=editDraft.steps,last=s[s.length-1];
 function draftDelStep(i){if(editDraft.steps.length>1){editDraft.steps.splice(i,1);render();}}
 function saveDraft(){
   const gEl=document.getElementById('draftGrind');
-  if(gEl){const gt=gEl.value.trim();if(gt&&parseGrind(gt)==null){toast('Format grind: 1.9.2 atau jumlah klik');return;}}
+  if(gEl){const gt=gEl.value.trim();if(gt&&parseGrind(gt)==null){toast('Isi grind sebagai jumlah klik, mis. 55');return;}}
   const d=editDraft; d.name=(d.name||'').trim();
   const errs=validateRecipe(d);
   if(errs.length){document.getElementById('draftErr').innerHTML=errs.map(esc).join('<br>');return;}
@@ -1009,7 +1010,7 @@ function dialSVG(clicks){
   var cur=((clicks%30)+30)%30, rot=Math.max(0,Math.min(4,Math.floor(clicks/30)));
   if(clicks<0)cur=-1;
   var pt=function(r,i){var a=i*12*Math.PI/180;return [100+r*Math.sin(a),100-r*Math.cos(a)];};
-  var out='<svg class="dialsvg" viewBox="0 0 200 200" role="img" aria-label="'+esc(fmtQAir(clicks))+'" xmlns="http://www.w3.org/2000/svg">';
+  var out='<svg class="dialsvg" viewBox="0 0 200 200" role="img" aria-label="'+esc(grindLabel(clicks))+'" xmlns="http://www.w3.org/2000/svg">';
   for(var i=0;i<30;i++){
     var on=i===cur,maj=i%3===0,a=pt(on?76:(maj?80:86),i),b=pt(94,i);
     out+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+(on?'var(--accent)':'#111')+'" stroke-width="'+(on?3.5:(maj?2.4:1.2))+'" stroke-linecap="round"/>';
@@ -1018,8 +1019,8 @@ function dialSVG(clicks){
     var t=pt(66,n*3),hit=cur>=0&&Math.floor(cur/3)===n;
     out+='<text x="'+t[0].toFixed(1)+'" y="'+(t[1]+5).toFixed(1)+'" text-anchor="middle" font-size="'+(hit?17:13)+'" font-weight="'+(hit?800:600)+'" fill="'+(hit?'var(--accent)':'#737373')+'">'+n+'</text>';
   }
-  out+='<text x="100" y="98" text-anchor="middle" font-size="26" font-weight="800" fill="#111" style="font-variant-numeric:tabular-nums">'+esc(fmtQAir(clicks))+'</text>';
-  out+='<text x="100" y="114" text-anchor="middle" font-size="10" fill="#737373">'+esc(clicks)+' klik</text>';
+  out+='<text x="100" y="98" text-anchor="middle" font-size="26" font-weight="800" fill="#111" style="font-variant-numeric:tabular-nums">'+esc(fmtClicks(clicks))+'</text>';
+  out+='<text x="100" y="114" text-anchor="middle" font-size="10" fill="#737373">klik</text>';
   for(var d=0;d<4;d++)out+='<circle cx="'+(85+d*10)+'" cy="128" r="3.2" fill="'+(d<rot?'var(--accent)':'none')+'" stroke="var(--accent)" stroke-width="1.2"/>';
   return out+'</svg>';
 }
@@ -1031,7 +1032,7 @@ function bandBarHTML(um){
   return '<div class="bands" aria-hidden="true">'+rows+'</div><div class="bcap tn">≈ '+Math.round(um)+' µm · cocok untuk: '+(esc(hit.join(', '))||'—')+'</div>';
 }
 function readerHTML(clicks){
-  if(clicks==null)return '<div class="hint">Ketik setting (mis. 1.9.2) atau jumlah klik untuk melihat posisinya di dial.</div>';
+  if(clicks==null)return '<div class="hint">Ketik jumlah klik (mis. 55) untuk melihat posisinya di dial.</div>';
   return dialSVG(clicks)+(clicks<0?'':bandBarHTML(umFor('qair',clicks)));
 }
 function gReadInput(v){gReadClicks=parseGrind(v);var el=document.getElementById('gRead');if(el)el.innerHTML=readerHTML(gReadClicks);}
@@ -1039,7 +1040,7 @@ function convHTML(){
   var n=gConv.clicks;
   if(n==null)return '<div class="hint">Isi jumlah klik (angka bulat) di grinder itu.</div>';
   var q=convertClicks(gConv.from,n,'qair');
-  return '<div class="conv-out">Q Air ≈<span class="big">'+esc(fmtQAir(q))+'</span>· '+esc(q)+' klik</div>'+dialSVG(q)
+  return '<div class="conv-out">Q Air ≈<span class="big">'+esc(fmtClicks(q))+'</span>klik</div>'+dialSVG(q)
     +'<button class="btn" style="margin-top:12px" onclick="gUseConv()">Pakai di Baca setting</button>';
 }
 function gConvFrom(id){gConv.from=id;gConvUpdate();}
@@ -1050,19 +1051,19 @@ function gUseConv(){if(gConv.clicks==null)return;gReadClicks=convertClicks(gConv
 function viewGrinder(){
   const g=loadGrinder();
   const hist=g.history.map(h=>{let d='';try{d=new Date(h.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}catch(e){}
-      return `<li><span>${esc(d)}</span><span><b>${esc(fmtQAir(h.zero))}</b></span></li>`;}).join('');
+      return `<li><span>${esc(d)}</span><span><b>${esc(grindLabel(h.zero))}</b></span></li>`;}).join('');
   return `<div class="wrap">
     <div class="eyebrow">Grinder</div>
     <div class="title">1Zpresso Q Air</div>
-    <div class="sub">Catat posisi dial saat burr pas bersentuhan. Grind ditulis dengan notasi Q Air (putaran.angka.tick) dan disimpan sebagai klik dari nol, jadi tetap bisa dibandingkan walau nolnya bergeser.</div>
-    <div class="zero"><div class="v">${g.zero==null?'—':esc(fmtQAir(g.zero))}</div><div class="eyebrow">Nol saat ini</div></div>
+    <div class="sub">Catat posisi dial saat burr pas bersentuhan. Grind ditulis sebagai jumlah klik dari nol, jadi tetap bisa dibandingkan walau nolnya bergeser.</div>
+    <div class="zero"><div class="v">${g.zero==null?'—':esc(grindLabel(g.zero))}</div><div class="eyebrow">Nol saat ini</div></div>
     <div class="field"><label>Nol baru</label>
-      <div class="row"><button class="xbtn" style="flex:0 0 44px;font-size:16px;font-weight:800;height:auto" onclick="flipZeroSign()" aria-label="Ganti tanda plus/minus">±</button><input id="zeroIn" type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(g.zero))}" onchange="grindBlur(this)" onkeydown="if(event.key==='Enter')saveZero()">
+      <div class="row"><button class="xbtn" style="flex:0 0 44px;font-size:16px;font-weight:800;height:auto" onclick="flipZeroSign()" aria-label="Ganti tanda plus/minus">±</button><input id="zeroIn" type="text" inputmode="numeric" placeholder="mis. 2" value="${esc(fmtClicks(g.zero))}" onchange="grindBlur(this)" onkeydown="if(event.key==='Enter')saveZero()">
       <button class="btn primary" style="flex:0 0 auto;width:auto;padding:0 20px" onclick="saveZero()">Simpan</button></div>
     </div>
     <div class="section"><div class="section-h"><h3>Baca setting</h3></div>
-      <div class="field"><label for="gReadIn">Setting Q Air</label>
-        <input id="gReadIn" type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(gReadClicks))}" oninput="gReadInput(this.value)" onchange="grindBlur(this)"></div>
+      <div class="field"><label for="gReadIn">Jumlah klik</label>
+        <input id="gReadIn" type="text" inputmode="numeric" placeholder="mis. 55" value="${esc(fmtClicks(gReadClicks))}" oninput="gReadInput(this.value)" onchange="grindBlur(this)"></div>
       <div id="gRead">${readerHTML(gReadClicks)}</div></div>
     <div class="section"><div class="section-h"><h3>Konversi dari grinder lain</h3></div>
       <div class="field"><label for="gConvSel">Grinder</label><select id="gConvSel" onchange="gConvFrom(this.value)">${grinders().filter(x=>x.id!=='qair').map(x=>`<option value="${esc(x.id)}"${x.id===gConv.from?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
@@ -1073,18 +1074,18 @@ function viewGrinder(){
       ${hist?`<ul class="hist">${hist}</ul>`:'<div class="empty">Belum ada riwayat.</div>'}</div>
   </div>`;
 }
-function flipZeroSign(){const el=document.getElementById('zeroIn');const n=parseGrind(el.value);el.value=n==null?'-':fmtQAir(-n);el.focus();}
+function flipZeroSign(){const el=document.getElementById('zeroIn');const n=parseGrind(el.value);el.value=n==null?'-':fmtClicks(-n);el.focus();}
 function saveZero(){
   const zt=document.getElementById('zeroIn').value.trim(), n=parseGrind(zt);
-  if(n==null){toast(zt?'Format grind: 1.9.2 atau jumlah klik':'Isi angka nol dulu');return;}
+  if(n==null){toast(zt?'Isi nol sebagai jumlah klik, mis. 2':'Isi angka nol dulu');return;}
   if(n===loadGrinder().zero){toast('Nol tidak berubah');return;}
-  setGrinderZero(n); toast('Nol disimpan: '+fmtQAir(n)); render();
+  setGrinderZero(n); toast('Nol disimpan: '+grindLabel(n)); render();
 }
 
 /* ================= LOG ================= */
 let logDraft=null, _logGroups=[];
 function grindTxt(e){
-  if(e.grindClicks!=null)return grindLabel(e.grindClicks)+(e.grindZero!=null?' (nol '+fmtQAir(e.grindZero)+')':'');
+  if(e.grindClicks!=null)return grindLabel(e.grindClicks)+(e.grindZero!=null?' (nol '+fmtClicks(e.grindZero)+')':'');
   return e.grind?('grind '+e.grind):'';
 }
 function viewLog(){
@@ -1100,9 +1101,9 @@ function viewLog(){
       <div class="field"><label>Beans</label>
         <select id="beansIn" onchange="logBeansChange(this)">${beansOptions(d.beans||'')}</select></div>
       <div class="row">
-        <div class="field"><label>Grind (Q Air)</label>
-          <input id="grindIn" type="text" inputmode="decimal" placeholder="mis. 1.9.2" value="${esc(fmtQAir(d.grindClicks))}" oninput="logDraft.grindClicks=parseGrind(this.value)" onchange="grindBlur(this)">
-          ${zero!=null?`<div class="hint tn">nol ${esc(fmtQAir(zero))}</div>`:''}</div>
+        <div class="field"><label>Grind (klik)</label>
+          <input id="grindIn" type="text" inputmode="numeric" placeholder="mis. 55" value="${esc(fmtClicks(d.grindClicks))}" oninput="logDraft.grindClicks=parseGrind(this.value)" onchange="grindBlur(this)">
+          ${zero!=null?`<div class="hint tn">nol ${esc(grindLabel(zero))}</div>`:''}</div>
         <div class="field"><label>Draw-down</label>
           <input id="ddIn" inputmode="numeric" placeholder="m:ss" value="${esc(d.ddActual||'')}" oninput="logDraft.ddActual=this.value" onchange="this.value=normMS(this.value);logDraft.ddActual=this.value"></div>
       </div>
@@ -1211,7 +1212,7 @@ function saveEntry(){
   const d=logDraft;
   const beans=document.getElementById('beansIn').value.replace('__new__','').trim();
   const gTxt=document.getElementById('grindIn').value.trim(), grindClicks=parseGrind(gTxt);
-  if(gTxt&&grindClicks==null){toast('Format grind: 1.9.2 atau jumlah klik');return;}
+  if(gTxt&&grindClicks==null){toast('Isi grind sebagai jumlah klik, mis. 55');return;}
   const temp=document.getElementById('tempIn').value.trim();
   const ddActual=normMS(document.getElementById('ddIn').value);
   const note=document.getElementById('noteIn').value.trim();

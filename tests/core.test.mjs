@@ -172,7 +172,11 @@ test('Q Air notation parse/format', () => {
   assert.equal(c.fmtQAir(59), '1.9.2');
   assert.equal(c.fmtQAir(120), '4.0.0');
   assert.equal(c.fmtQAir(-2), '-0.0.2');
-  assert.equal(c.grindLabel(59), '1.9.2 · 59 klik');
+  assert.equal(c.grindLabel(59), '59 klik');
+  assert.equal(c.fmtClicks(55), '55');
+  assert.equal(c.fmtClicks(-2), '-2');
+  assert.equal(c.fmtClicks(null), '');
+  assert.equal(c.fmtClicks(54.6), '55');
   assert.equal(c.grindLabel(null), '');
 });
 
