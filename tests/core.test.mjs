@@ -97,10 +97,10 @@ test('normalizeBlob migrates v2 recipes and fills missing parts', () => {
 });
 
 test('normalizeBlob never lets an empty recipe list wipe recipes', () => {
-  const n = c.normalizeBlob({ recipes: [], log: [{ id: 'e1' }], beans: ['A'], grinder: { zero: 3, history: [] }, v: 4 });
+  const n = c.normalizeBlob({ recipes: [], log: [{ id: 'e1' }], beans: ['A'], grinder: { zero: 9, history: [], u: 'dial' }, v: 4 });
   assert.equal(n.recipes, null);
   assert.deepEqual(plain(n.beans), ['A']);
-  assert.equal(n.grinder.zero, 3);
+  assert.equal(n.grinder.zero, 9);
   assert.equal(n.log.length, 1);
 });
 
@@ -205,9 +205,63 @@ test('fmtQAir is safe for non-finite and non-integer input', () => {
 });
 
 test('imported grind numbers are rounded to whole clicks', () => {
-  const n = c.normalizeBlob({ log: [{ id: 'e1', grindClicks: 17.4, grindZero: 2.6 }], grinder: { zero: 1.4, history: [] } });
+  const n = c.normalizeBlob({ log: [{ id: 'e1', grindClicks: 17.4, grindZero: 2.6 }], grinder: { zero: 1.4, history: [], u: 'dial' } });
   assert.equal(n.log[0].grindClicks, 17);
   assert.equal(n.log[0].grindZero, 3);
   assert.equal(n.grinder.zero, 1);
   assert.equal(c.normalizeBlob({ grinder: { zero: 'x', history: [] } }).grinder.zero, null);
+});
+
+test('shiftBloom moves every later deadline and the draw-down by the bloom change', () => {
+  const steps = [{ g: 50, by: '0:40' }, { g: 120, by: '1:30' }, { g: 200, by: '2:00' }, { g: 300, by: '' }];
+  const r = plain(c.shiftBloom(steps, '3:30', 30));
+  assert.deepEqual(r.steps.map((x) => x.by), ['0:30', '1:20', '1:50', '']);
+  assert.equal(r.drawdown, '3:20');
+  const r2 = plain(c.shiftBloom(steps, '3:30', 50));
+  assert.deepEqual(r2.steps.map((x) => x.by), ['0:50', '1:40', '2:10', '']);
+  assert.equal(r2.drawdown, '3:40');
+  assert.equal(steps[0].by, '0:40'); // input untouched
+});
+
+test('shiftBloom leaves the recipe as is without a bloom time or a recipe bloom deadline', () => {
+  const steps = [{ g: 50, by: '0:40' }, { g: 120, by: '1:30' }];
+  assert.deepEqual(plain(c.shiftBloom(steps, '3:00', null).steps.map((x) => x.by)), ['0:40', '1:30']);
+  const noBy = [{ g: 50, by: '' }, { g: 120, by: '' }];
+  assert.deepEqual(plain(c.shiftBloom(noBy, '', 30).steps.map((x) => x.by)), ['', '']);
+});
+
+test('parseDialZero reads a dial number with optional ticks into clicks', () => {
+  assert.equal(c.parseDialZero('3'), 9);
+  assert.equal(c.parseDialZero('3+1'), 10);
+  assert.equal(c.parseDialZero('3 + 2'), 11);
+  assert.equal(c.parseDialZero('0'), 0);
+  assert.equal(c.parseDialZero('9+2'), 29);
+  assert.equal(c.parseDialZero('3+3'), null);
+  assert.equal(c.parseDialZero('12'), null);
+  assert.equal(c.parseDialZero('-1'), null);
+  assert.equal(c.parseDialZero(''), null);
+});
+
+test('dialPos / zeroLabel describe a dial position by number, tick and turn', () => {
+  assert.deepEqual(plain(c.dialPos(59)), { num: 9, tick: 2, rot: 2 }); // zero at 3 + 50 clicks
+  assert.deepEqual(plain(c.dialPos(9)), { num: 3, tick: 0, rot: 1 });
+  assert.equal(c.dialPos(-1), null);
+  assert.equal(c.zeroLabel(9), 'angka 3');
+  assert.equal(c.zeroLabel(10), 'angka 3 + 1 tick');
+  assert.equal(c.zeroLabel(null), '');
+});
+
+test('a grinder zero saved before dial units is read as a dial number', () => {
+  const n = c.normalizeBlob({ grinder: { zero: 3, history: [{ zero: 3, at: 'x' }, { zero: 2, at: 'y' }] },
+    log: [{ id: 'e1', grindClicks: 50, grindZero: 3 }, { id: 'e2', grindClicks: 40, grindZero: null }] });
+  assert.equal(n.grinder.zero, 9);
+  assert.equal(n.grinder.u, 'dial');
+  assert.deepEqual(plain(n.grinder.history.map((h) => h.zero)), [9, 6]);
+  assert.equal(n.log[0].grindZero, 9);
+  assert.equal(n.log[0].grindClicks, 50); // grind itself is still clicks from zero
+  assert.equal(n.log[1].grindZero, null);
+  // already in dial units: untouched
+  const m = c.normalizeBlob({ grinder: { zero: 9, history: [], u: 'dial' }, log: [{ id: 'e1', grindZero: 9 }] });
+  assert.equal(m.grinder.zero, 9);
+  assert.equal(m.log[0].grindZero, 9);
 });

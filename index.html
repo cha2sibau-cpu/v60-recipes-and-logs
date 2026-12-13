@@ -135,29 +135,23 @@
   .plist li.on .g,.plist li.on .t{color:var(--accent)}
   .plist li.end{border-bottom:0;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
 
-  /* ---------- timer ---------- */
-  .timer{display:flex;flex-direction:column;min-height:calc(100dvh - var(--tabh) - var(--safe-b) - var(--safe-t) - 28px)}
-  .timer .rn{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-  .sw{font-size:clamp(76px,25vw,120px);font-weight:800;letter-spacing:-.05em;line-height:.95;margin-top:10px;
-    font-variant-numeric:tabular-nums}
-  .target{margin-top:18px;border-top:2px solid var(--rule);padding-top:14px}
-  .target.swap{animation:rise .22s var(--ease)}
-  .target .tl{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.14em;
-    text-transform:uppercase;color:var(--accent)}
-  .target .tv{font-size:clamp(52px,17vw,76px);font-weight:800;letter-spacing:-.04em;line-height:1;margin-top:8px;
-    font-variant-numeric:tabular-nums}
-  .target .tv small{font-size:22px;font-weight:700;letter-spacing:0}
-  .target .td{font-size:15px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
-  .target .td b{color:var(--text)}
-  .bar{height:4px;background:var(--panel2);border-radius:2px;margin-top:14px;overflow:hidden}
-  .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:2px;transition:width .25s linear}
-  .timer .actions{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;gap:10px}
-  .countdown{display:flex;flex-direction:column;align-items:center;justify-content:center;
-    min-height:calc(100dvh - var(--tabh) - var(--safe-b) - var(--safe-t) - 60px);text-align:center}
-  .countdown .cd{font-size:clamp(140px,48vw,220px);font-weight:800;letter-spacing:-.05em;line-height:1;
-    color:var(--accent);animation:pop .9s var(--ease);font-variant-numeric:tabular-nums}
-  .done-big{font-size:clamp(64px,20vw,96px);font-weight:800;letter-spacing:-.05em;line-height:1;margin-top:10px;
-    font-variant-numeric:tabular-nums}
+  /* ---------- brew sheet (tabel; timer pakai timbangan) ---------- */
+  .bt{width:100%;border-collapse:collapse;margin-top:18px;font-variant-numeric:tabular-nums}
+  .bt th{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    text-align:left;padding:0 6px 8px;border-bottom:2px solid var(--rule)}
+  .bt th.n,.bt td.n{text-align:right}
+  .bt td{padding:14px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .bt tr.st{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s}
+  .bt td.t{font-size:clamp(22px,7vw,30px);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+  .bt td.g{font-size:clamp(30px,10vw,42px);font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+  .bt td.g small{font-size:15px;font-weight:700;letter-spacing:0}
+  .bt td.a{font-size:15px;color:var(--muted);white-space:nowrap}
+  .bt .lbl{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+  .bt tr.ok td{color:#c0c0c0}
+  .bt tr.ok td.g .v{text-decoration:line-through;text-decoration-thickness:2px}
+  .bt tr.ok .lbl{color:#c0c0c0}
+  .bt tr.end td{border-bottom:0;font-weight:800}
+  .bt tr.end td.t{color:var(--accent)}
 
   /* ---------- recipe editor ---------- */
   .steprow{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center;margin-top:8px}
@@ -174,6 +168,7 @@
   /* ---------- grinder ---------- */
   .zero{display:flex;align-items:baseline;gap:12px;margin-top:20px;padding-top:14px;border-top:2px solid var(--rule)}
   .zero .v{font-size:clamp(44px,15vw,96px);font-weight:800;letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
+  .zero .v small{font-size:22px;font-weight:700;letter-spacing:0}
   .hist{list-style:none;margin:0;padding:0}
   .hist li{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;
     font-variant-numeric:tabular-nums}
@@ -320,6 +315,15 @@ function scaleSteps(r,dose,ratio){
   let prev=0;
   return (r.steps||[]).map(s=>{const g=Math.round(s.g*f);const o={g,by:s.by,closed:!!s.closed,add:g-prev};prev=g;return o;});
 }
+/* Per-brew bloom: set step 1's deadline to bloomSec and move every later deadline
+   (and the draw-down target) by the same amount, so each pour keeps its length.
+   No bloomSec, or a recipe without a bloom deadline → unchanged. */
+function shiftBloom(steps,drawdown,bloomSec){
+  const base=steps.length?parseMS(steps[0].by):null;
+  const d=(bloomSec==null||base==null)?0:bloomSec-base;
+  const mv=t=>{const n=parseMS(t);return n==null?(t||''):fmtMS(n+d);};
+  return {steps:steps.map(x=>Object.assign({},x,{by:mv(x.by)})),drawdown:mv(drawdown)};
+}
 /* Active step = first whose deadline is still ahead (or has no deadline). */
 function phaseAt(steps,elapsed){
   for(let i=0;i<steps.length;i++){
@@ -329,6 +333,20 @@ function phaseAt(steps,elapsed){
   return {kind:'end',idx:steps.length};
 }
 function dialFor(clicks,zero){return (zero==null||clicks==null)?null:clicks+zero;}
+/* ---- grinder zero = the number on the Q Air dial (0–9, 3 clicks apart) where the
+   burrs touch, plus 0–2 ticks. Stored as clicks past dial 0: number×3 + tick. ---- */
+function parseDialZero(s){
+  var m=/^(\d)\s*(?:[+.,]\s*([0-2]))?$/.exec(String(s==null?'':s).trim());
+  return m?(+m[1])*3+(m[2]?+m[2]:0):null;
+}
+/* absolute clicks past dial 0 → number on the dial, ticks past it, and which turn (1 = first) */
+function dialPos(abs){
+  if(abs==null||!isFinite(abs)||abs<0)return null;
+  abs=Math.round(abs);var r=abs%30;
+  return {num:Math.floor(r/3),tick:r%3,rot:Math.floor(abs/30)+1};
+}
+function dialLabel(p){return p?'angka '+p.num+(p.tick?' + '+p.tick+' tick':''):'';}
+function zeroLabel(z){return z==null?'':dialLabel(dialPos(z));}
 /* ---- Q Air grind notation (rotation.number.tick; 30 clicks/rotation) ---- */
 function parseGrind(s){
   if(s==null)return null;
@@ -374,11 +392,18 @@ function bandsAt(um){return brewBands().filter(function(b){return b.lo<=um&&um<=
 function normalizeBlob(o){
   o=o||{};
   const rec=(Array.isArray(o.recipes)&&o.recipes.length)?o.recipes.map(asV3):null;
-  const g=o.grinder;
-  return {recipes:rec,
-    log:Array.isArray(o.log)?o.log.filter(e=>e&&typeof e==='object').map(asLogEntry):[],
+  const g=(o.grinder&&typeof o.grinder==='object')?o.grinder:null;
+  /* before u:'dial' the zero was typed as the dial number itself (3 meant "angka 3"),
+     so old zeros — grinder, its history and the log's grindZero — are ×3 clicks */
+  const legacy=!!g&&g.u!=='dial';
+  const zfix=v=>(typeof v==='number'&&isFinite(v))?(legacy?(((Math.round(v)*3)%30)+30)%30:Math.round(v)):null;
+  const log=Array.isArray(o.log)?o.log.filter(e=>e&&typeof e==='object').map(asLogEntry):[];
+  if(legacy)log.forEach(e=>{if('grindZero' in e)e.grindZero=zfix(e.grindZero);});
+  return {recipes:rec,log,
     beans:Array.isArray(o.beans)?o.beans:[],
-    grinder:(g&&typeof g==='object')?{zero:(typeof g.zero==='number'&&isFinite(g.zero))?Math.round(g.zero):null,history:Array.isArray(g.history)?g.history:[]}:null};
+    grinder:g?{zero:zfix(g.zero),
+      history:Array.isArray(g.history)?g.history.map(h=>(h&&typeof h==='object')?Object.assign({},h,{zero:zfix(h.zero)}):h):[],
+      u:'dial'}:null};
 }
 function validateRecipe(r){
   const err=[];
@@ -434,6 +459,13 @@ function loadLog(){const v=readJSON(LS_L);return Array.isArray(v)?normalizeBlob(
 function saveLog(l){localStorage.setItem(LS_L,JSON.stringify(l));touch();}
 function loadBeans(){const v=readJSON(LS_B);return Array.isArray(v)?v:[];}
 function saveBeans(b){localStorage.setItem(LS_B,JSON.stringify(b));touch();}
+/* one-time: a zero saved before dial units → dial number (log's grindZero too) */
+(function migrateZeroUnits(){
+  const g=readJSON(LS_G); if(!g||typeof g!=='object'||g.u==='dial')return;
+  const l=readJSON(LS_L), n=normalizeBlob({grinder:g,log:Array.isArray(l)?l:[]});
+  localStorage.setItem(LS_G,JSON.stringify(n.grinder));
+  if(Array.isArray(l))localStorage.setItem(LS_L,JSON.stringify(n.log));
+})();
 function loadGrinder(){const g=normalizeBlob({grinder:readJSON(LS_G)}).grinder;return g||{zero:null,history:[]};}
 function setGrinderZero(n){
   const g=loadGrinder(); g.zero=n; g.history.unshift({zero:n,at:new Date().toISOString()});
@@ -462,6 +494,8 @@ let tab='brew';
 
 /* ---------- active brew (survives tab switches and reloads) ---------- */
 let B=readJSON(LS_AB)||{stage:'pick'};
+/* the in-app timer was removed (2026-12-13): old timer stages open the table */
+if(B.stage==='countdown'||B.stage==='run'||B.stage==='done')B.stage='sheet';
 function saveB(){localStorage.setItem(LS_AB,JSON.stringify(B));}
 function resetBrew(){B={stage:'pick'};saveB();wakeOff();}
 
@@ -535,7 +569,7 @@ function initSync(){if(ensureClient()&&syncCfg.space)pull();}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
   if(syncCfg.space)pull();
-  if(B.stage==='run'||B.stage==='countdown')wakeOn();
+  if(B.stage==='sheet')wakeOn();
 });
 window.addEventListener('online',()=>{if(syncCfg.space)pull();});
 
@@ -574,7 +608,7 @@ function go(t){
 }
 function isBusy(){
   const a=document.activeElement;
-  return !!(logDraft||editDraft||B.stage==='countdown'||B.stage==='run'||
+  return !!(logDraft||editDraft||
     (a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
 }
 /* Background sync never wipes a form in progress: render waits until it closes. */
@@ -591,7 +625,6 @@ function render(){
   const k=viewKey();
   document.getElementById('app').innerHTML=`<div class="screen${k!==lastViewKey?' enter':''}">${html}</div>`;
   lastViewKey=k;
-  ensureTicker();
 }
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(pendingRender&&!isBusy())render();},0);});
 
@@ -604,9 +637,7 @@ function ratioOptions(r,cur){
     .map(x=>`<option value="${x}"${r1(cur)===x?' selected':''}>1:${x}${x===r1(recipeRatio(r))?' · resep':''}</option>`).join('');
 }
 function viewBrew(){
-  if(B.stage==='countdown')return viewCountdown();
-  if(B.stage==='run')return viewRun();
-  if(B.stage==='done')return viewDone();
+  if(B.stage==='sheet')return viewSheet();
   const r=curRecipe();
   if(B.stage==='setup'&&r)return viewSetup(r);
   // pick
@@ -631,11 +662,29 @@ function pickRecipe(i){
 function grindHintHTML(clicks){
   const z=loadGrinder().zero;
   if(z==null)return `Nol grinder belum diset. <button class="linkish" onclick="go('grinder')">Set nol di tab Grinder</button>`;
-  if(clicks==null)return `Nol saat ini: <b>${esc(grindLabel(z))}</b>`;
-  return `Putar dial ke <span class="dial tn">${esc(grindLabel(dialFor(clicks,z)))}</span> <span class="tn">(${esc(clicks)} klik dari nol ${esc(fmtClicks(z))})</span>`;
+  if(clicks==null)return `Nol saat ini: <b>${esc(zeroLabel(z))}</b>`;
+  const p=dialPos(dialFor(clicks,z));
+  if(!p)return `<span class="tn">${esc(clicks)} klik dari nol di ${esc(zeroLabel(z))}</span>`;
+  return `Putar dial ke <span class="dial tn">${esc(dialLabel(p))}</span> <span class="tn">(putaran ke-${p.rot} · ${esc(clicks)} klik dari nol di ${esc(zeroLabel(z))})</span>`;
+}
+/* recipe scaled to this brew's dose/ratio, with this brew's bloom time applied */
+function brewPlan(r){return shiftBloom(scaleSteps(r,B.dose,B.ratio),r.drawdown||'',B.bloom==null?null:B.bloom);}
+/* bloom field takes plain seconds ("40") or m:ss ("0:40", "1:05") */
+function parseBloom(v){const t=String(v==null?'':v).trim();if(!t)return null;
+  if(/^\d{1,3}$/.test(t))return +t;return parseMS(t);}
+function setBloom(v){B.bloom=parseBloom(v);saveB();
+  const r=curRecipe();if(!r)return;const p=brewPlan(r);
+  const l=document.getElementById('setupSteps');if(l)l.innerHTML=stepsListHTML(p.steps,-1,p.drawdown);}
+function bloomHintHTML(r){
+  const base=(r.steps&&r.steps.length)?parseMS(r.steps[0].by):null;
+  const la=lastAttempt(r.name);
+  if(base==null)return 'Resep ini belum punya batas waktu bloom — isi di tab Resep.';
+  return [`Resep: <b>${base} dtk</b>`,(la&&la.bloom)?`Terakhir: <b>${esc(la.bloom)}</b>`:'',
+    'Tahap berikutnya & target draw-down ikut bergeser.'].filter(Boolean).join(' · ');
 }
 function viewSetup(r){
-  const steps=scaleSteps(r,B.dose,B.ratio), tot=steps.length?steps[steps.length-1].g:0;
+  const plan=brewPlan(r), steps=plan.steps, tot=steps.length?steps[steps.length-1].g:0;
+  const baseBloom=(r.steps&&r.steps.length)?parseMS(r.steps[0].by):null;
   const la=lastAttempt(r.name);
   const tempHint=[
     r.recTemp?`Rekomendasi: <b>${esc(r.recTemp)}</b>`:'',
@@ -661,6 +710,9 @@ function viewSetup(r){
     <div class="field"><label>Grind (klik)</label>
       <input type="text" inputmode="numeric" placeholder="mis. 55" value="${esc(fmtClicks(B.grindClicks))}" oninput="setGrind(this.value)" onchange="grindBlur(this)">
       <div class="hint" id="grindHint">${grindHintHTML(B.grindClicks)}</div></div>
+    <div class="field"><label>Bloom (detik)</label>
+      <input type="text" inputmode="numeric" placeholder="${baseBloom!=null?esc(baseBloom):'mis. 40'}" value="${B.bloom==null?'':esc(B.bloom)}" oninput="setBloom(this.value)" ${baseBloom==null?'disabled':''}>
+      <div class="hint">${bloomHintHTML(r)}</div></div>
     <div class="field"><label>Suhu air</label>
       <input placeholder="mis. 92°C" value="${esc(B.temp)}" oninput="B.temp=this.value;saveB()">
       ${tempHint?`<div class="hint">${tempHint}</div>`:''}</div>
@@ -668,7 +720,7 @@ function viewSetup(r){
       <select onchange="brewBeansChange(this)">${beansOptions(B.beans)}</select></div>
     <div class="section">
       <div class="section-h"><h3>Tahap</h3><span class="k">tuang sampai · sebelum</span></div>
-      <ul class="plist">${stepsListHTML(steps,-1,r.drawdown)}</ul>
+      <ul class="plist" id="setupSteps">${stepsListHTML(steps,-1,plan.drawdown)}</ul>
     </div>
     <div class="stack"><button class="btn accent" onclick="startBrew()">Mulai brew</button></div>
   </div>`;
@@ -686,116 +738,49 @@ function setGrind(v){B.grindClicks=parseGrind(v);saveB();
   const h=document.getElementById('grindHint');if(h)h.innerHTML=grindHintHTML(B.grindClicks);}
 function startBrew(){
   const r=curRecipe(); if(!r)return;
-  const steps=scaleSteps(r,B.dose,B.ratio);
-  Object.assign(B,{stage:'countdown',cdAt:Date.now(),steps,rname:r.name,ddTarget:r.drawdown||'',
-    tot:steps.length?steps[steps.length-1].g:0,startedAt:null,ddActual:null});
+  const plan=brewPlan(r), steps=plan.steps;
+  Object.assign(B,{stage:'sheet',steps,rname:r.name,ddTarget:plan.drawdown,
+    bloomUsed:steps.length?steps[0].by:'',
+    tot:steps.length?steps[steps.length-1].g:0,ticks:[]});
   saveB();wakeOn();render();window.scrollTo(0,0);
 }
-function viewCountdown(){
-  const n=Math.max(1,3-Math.floor((Date.now()-B.cdAt)/1000));
-  return `<div class="wrap"><div class="countdown">
-    <div class="eyebrow">${esc(B.rname)}</div>
-    <div class="cd tn" id="cdNum">${n}</div>
-    <div class="sub">Siap-siap tuang…</div>
-    <button class="btn ghost sm" style="margin-top:30px" onclick="cancelBrew(true)">Batal</button>
-  </div></div>`;
+/* Brew sheet: a plain table to read while the scale runs its own timer.
+   Tap a row to cross it off (optional). */
+function sheetRowsHTML(){
+  const s=B.steps||[], t=B.ticks||[], anyClosed=s.some(x=>x.closed);
+  return s.map((x,i)=>`<tr class="st${t[i]?' ok':''}" onclick="tickStep(${i})">
+      <td class="t">${x.by?esc(x.by):'—'}</td>
+      <td class="g"><span class="lbl">${i===0?'Bloom':'Tahap '+(i+1)}${x.closed?' · Switch tutup':''}</span><span class="v">${x.g}<small> g</small></span></td>
+      <td class="a n">+${x.add} g</td></tr>`).join('')
+    +`<tr class="end"><td class="t">${B.ddTarget?esc(B.ddTarget):'—'}</td>
+      <td colspan="2">${anyClosed?'Release · draw-down selesai':'Draw-down selesai'}</td></tr>`;
 }
-function elapsedSec(){return B.startedAt?(Date.now()-B.startedAt)/1000:0;}
-function targetHTML(ph){
-  const s=B.steps, anyClosed=s.some(x=>x.closed);
-  if(ph.kind==='end'){
-    return `<div class="tl">${anyClosed?'Release · draw-down':'Draw-down'}</div>
-      <div class="tv">${anyClosed?'Release':'Tunggu'}</div>
-      <div class="td">${B.ddTarget?'Target selesai <b>'+esc(B.ddTarget)+'</b>':'Tap “Draw-down selesai” saat air habis'}</div>
-      <div class="bar"><i id="tgBar"></i></div>`;
-  }
-  const x=s[ph.idx];
-  return `<div class="tl">${ph.idx===0?'Bloom · ':''}Tuang sampai ${x.closed?'<span class="badge closed">Switch tutup</span>':''}</div>
-    <div class="tv">${x.g}<small> g</small></div>
-    <div class="td">${x.by?'sebelum <b>'+esc(x.by)+'</b> · ':''}+${x.add} g</div>
-    <div class="bar"><i id="tgBar"></i></div>`;
+function tickStep(i){
+  B.ticks=B.ticks||[];B.ticks[i]=!B.ticks[i];saveB();
+  const tb=document.getElementById('sheetBody');if(tb)tb.innerHTML=sheetRowsHTML();
 }
-function viewRun(){
-  const el=elapsedSec(), ph=phaseAt(B.steps,el);
-  lastPhaseIdx=ph.idx;
-  return `<div class="wrap"><div class="timer">
-    <div class="rn tn">${esc(B.rname)} · ${r1(B.dose)} g · ${fmtRatio(B.ratio)}</div>
-    <div class="sw" id="swTime">${fmtMS(el)}</div>
-    <div class="target" id="tgBlock">${targetHTML(ph)}</div>
-    <ul class="plist" id="stList">${stepsListHTML(B.steps,ph.idx,B.ddTarget)}</ul>
-    <div class="actions">
-      <button class="btn accent" id="ddBtn" onclick="finishDrawdown()" ${ph.idx>=B.steps.length-1?'':'hidden'}>Draw-down selesai</button>
-      <button class="btn ghost" onclick="cancelBrew(false)">Batal brew</button>
-    </div>
-  </div></div>`;
-}
-function finishDrawdown(){
-  B.ddActual=fmtMS(elapsedSec()); B.stage='done'; saveB(); wakeOff(); render();
-}
-function cancelBrew(skipConfirm){
-  if(!skipConfirm&&!confirm('Batalkan brew ini? Timer akan direset.'))return;
-  B.stage='setup';B.startedAt=null;B.cdAt=null;saveB();wakeOff();render();
-}
-function viewDone(){
-  const anyClosed=(B.steps||[]).some(s=>s.closed);
-  const diff=(B.ddTarget&&parseMS(B.ddTarget)!=null)?parseMS(B.ddActual)-parseMS(B.ddTarget):null;
-  const diffTxt=diff==null?'':(diff===0?'tepat target':(diff>0?'+'+fmtMS(diff)+' dari target':'−'+fmtMS(-diff)+' dari target'));
+function viewSheet(){
   return `<div class="wrap">
-    <div class="eyebrow">${anyClosed?'Release · draw-down':'Draw-down'} selesai</div>
-    <div class="done-big">${esc(B.ddActual)}</div>
-    <div class="sub tn">${B.ddTarget?'Target '+esc(B.ddTarget)+(diffTxt?' · '+diffTxt:''):''}</div>
-    <div class="stat">
-      <div><div class="v tn">${r1(B.dose)}<small> g</small></div><div class="l">Kopi</div></div>
-      <div><div class="v tn">${fmtRatio(B.ratio)}</div><div class="l">Ratio</div></div>
-      <div><div class="v tn">${B.tot}<small> g</small></div><div class="l">Air</div></div>
-    </div>
+    <button class="back" onclick="backToSetup()">‹ Ubah setup</button>
+    <div class="eyebrow">Brew</div>
+    <div class="title">${esc(B.rname)}</div>
+    <div class="sub tn">${r1(B.dose)} g · ${fmtRatio(B.ratio)} · ${B.tot} g air${B.grindClicks!=null?' · '+esc(grindLabel(B.grindClicks)):''}${B.temp?' · '+esc(B.temp):''}</div>
+    <table class="bt">
+      <thead><tr><th>Sebelum</th><th>Tuang sampai</th><th class="n">Tambah</th></tr></thead>
+      <tbody id="sheetBody">${sheetRowsHTML()}</tbody>
+    </table>
+    <div class="hint">Pakai timer di timbangan. Tap baris untuk mencoret tahap yang sudah.</div>
     <div class="stack">
       <button class="btn accent" onclick="openLogFromBrew()">＋ Log brew ini</button>
       <button class="btn ghost" onclick="if(confirm('Selesai tanpa mencatat log?')){resetBrew();render();}">Selesai tanpa log</button>
     </div>
   </div>`;
 }
+function backToSetup(){B.stage='setup';B.ticks=[];saveB();wakeOff();render();window.scrollTo(0,0);}
 function openLogFromBrew(){
   logDraft={rname:B.rname,dose:B.dose,ratio:B.ratio,tot:B.tot,temp:B.temp||'',beans:B.beans||'',
-    grindClicks:B.grindClicks,grindZero:loadGrinder().zero,ddTarget:B.ddTarget||'',ddActual:B.ddActual||'',note:''};
+    grindClicks:B.grindClicks,grindZero:loadGrinder().zero,bloom:B.bloomUsed||'',ddTarget:B.ddTarget||'',ddActual:'',note:''};
   resetBrew(); tab='log'; render(); window.scrollTo(0,0);
-}
-
-/* one light ticker: only touches the few nodes that change */
-let ticker=null, lastPhaseIdx=-1, lastCd=0;
-function ensureTicker(){
-  const need=tab==='brew'&&(B.stage==='countdown'||B.stage==='run');
-  if(need&&!ticker)ticker=setInterval(tick,200);
-  if(!need&&ticker){clearInterval(ticker);ticker=null;}
-}
-function tick(){
-  if(tab!=='brew')return;
-  if(B.stage==='countdown'){
-    const left=3-Math.floor((Date.now()-B.cdAt)/1000);
-    if(left<=0){B.stage='run';B.startedAt=B.cdAt+3000;saveB();render();return;}
-    if(left!==lastCd){lastCd=left;const el=document.getElementById('cdNum');
-      if(el){const n=el.cloneNode(false);n.textContent=left;el.replaceWith(n);}}
-    return;
-  }
-  if(B.stage!=='run')return;
-  const el=elapsedSec(), ph=phaseAt(B.steps,el);
-  const sw=document.getElementById('swTime'); if(sw)sw.textContent=fmtMS(el);
-  if(ph.idx!==lastPhaseIdx){
-    lastPhaseIdx=ph.idx;
-    const tg=document.getElementById('tgBlock');
-    if(tg){tg.innerHTML=targetHTML(ph);tg.classList.remove('swap');void tg.offsetWidth;tg.classList.add('swap');}
-    const ls=document.getElementById('stList'); if(ls)ls.innerHTML=stepsListHTML(B.steps,ph.idx,B.ddTarget);
-    const dd=document.getElementById('ddBtn'); if(dd)dd.hidden=!(ph.idx>=B.steps.length-1);
-  }
-  // progress toward the current deadline
-  const bar=document.getElementById('tgBar');
-  if(bar){
-    let from,to;
-    if(ph.kind==='end'){from=parseMS(B.steps[B.steps.length-1].by)||0;to=parseMS(B.ddTarget);}
-    else{from=ph.idx?(parseMS(B.steps[ph.idx-1].by)||0):0;to=parseMS(B.steps[ph.idx].by);}
-    const pct=to==null?0:(to>from?Math.min(100,Math.max(0,(el-from)/(to-from)*100)):(el>=to?100:0));
-    bar.style.width=pct+'%';
-  }
 }
 
 /* ================= RECIPES ================= */
@@ -1005,10 +990,12 @@ function delBean(i){const b=loadBeans();if(i>=b.length)return;
 
 /* ================= GRINDER ================= */
 let gReadClicks=null, gConv={from:'c40',clicks:null};
-function dialSVG(clicks){
+/* clicks = grind from zero; the dial is drawn at zero + clicks */
+function dialSVG(clicks,zero){
   if(clicks==null||isNaN(clicks))return '';
-  var cur=((clicks%30)+30)%30, rot=Math.max(0,Math.min(4,Math.floor(clicks/30)));
-  if(clicks<0)cur=-1;
+  var abs=clicks+(zero||0);
+  var cur=((abs%30)+30)%30, rot=Math.max(0,Math.min(4,Math.floor(abs/30)));
+  if(abs<0)cur=-1;
   var pt=function(r,i){var a=i*12*Math.PI/180;return [100+r*Math.sin(a),100-r*Math.cos(a)];};
   var out='<svg class="dialsvg" viewBox="0 0 200 200" role="img" aria-label="'+esc(grindLabel(clicks))+'" xmlns="http://www.w3.org/2000/svg">';
   for(var i=0;i<30;i++){
@@ -1033,14 +1020,17 @@ function bandBarHTML(um){
 }
 function readerHTML(clicks){
   if(clicks==null)return '<div class="hint">Ketik jumlah klik (mis. 55) untuk melihat posisinya di dial.</div>';
-  return dialSVG(clicks)+(clicks<0?'':bandBarHTML(umFor('qair',clicks)));
+  var z=loadGrinder().zero, p=dialPos(dialFor(clicks,z));
+  var where=z==null?'<div class="hint">Set nol dulu supaya posisi di dial akurat (sekarang dihitung dari angka 0).</div>'
+    :(p?'<div class="hint">Putar dial ke <b>'+esc(dialLabel(p))+'</b> · putaran ke-'+p.rot+' (nol di '+esc(zeroLabel(z))+')</div>':'');
+  return dialSVG(clicks,z)+where+(clicks<0?'':bandBarHTML(umFor('qair',clicks)));
 }
 function gReadInput(v){gReadClicks=parseGrind(v);var el=document.getElementById('gRead');if(el)el.innerHTML=readerHTML(gReadClicks);}
 function convHTML(){
   var n=gConv.clicks;
   if(n==null)return '<div class="hint">Isi jumlah klik (angka bulat) di grinder itu.</div>';
   var q=convertClicks(gConv.from,n,'qair');
-  return '<div class="conv-out">Q Air ≈<span class="big">'+esc(fmtClicks(q))+'</span>klik</div>'+dialSVG(q)
+  return '<div class="conv-out">Q Air ≈<span class="big">'+esc(fmtClicks(q))+'</span>klik</div>'+dialSVG(q,loadGrinder().zero)
     +'<button class="btn" style="margin-top:12px" onclick="gUseConv()">Pakai di Baca setting</button>';
 }
 function gConvFrom(id){gConv.from=id;gConvUpdate();}
@@ -1051,15 +1041,17 @@ function gUseConv(){if(gConv.clicks==null)return;gReadClicks=convertClicks(gConv
 function viewGrinder(){
   const g=loadGrinder();
   const hist=g.history.map(h=>{let d='';try{d=new Date(h.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}catch(e){}
-      return `<li><span>${esc(d)}</span><span><b>${esc(grindLabel(h.zero))}</b></span></li>`;}).join('');
+      return `<li><span>${esc(d)}</span><span><b>${esc(zeroLabel(h.zero))}</b></span></li>`;}).join('');
+  const zp=dialPos(g.zero);
   return `<div class="wrap">
     <div class="eyebrow">Grinder</div>
     <div class="title">1Zpresso Q Air</div>
-    <div class="sub">Catat posisi dial saat burr pas bersentuhan. Grind ditulis sebagai jumlah klik dari nol, jadi tetap bisa dibandingkan walau nolnya bergeser.</div>
-    <div class="zero"><div class="v">${g.zero==null?'—':esc(grindLabel(g.zero))}</div><div class="eyebrow">Nol saat ini</div></div>
-    <div class="field"><label>Nol baru</label>
-      <div class="row"><button class="xbtn" style="flex:0 0 44px;font-size:16px;font-weight:800;height:auto" onclick="flipZeroSign()" aria-label="Ganti tanda plus/minus">±</button><input id="zeroIn" type="text" inputmode="numeric" placeholder="mis. 2" value="${esc(fmtClicks(g.zero))}" onchange="grindBlur(this)" onkeydown="if(event.key==='Enter')saveZero()">
+    <div class="sub">Nol = angka di dial saat burr pas bersentuhan. Grind ditulis sebagai jumlah klik dari nol, jadi tetap bisa dibandingkan walau nolnya bergeser.</div>
+    <div class="zero"><div class="v">${zp?esc(zp.num)+(zp.tick?'<small> +'+esc(zp.tick)+' tick</small>':''):'—'}</div><div class="eyebrow">Nol saat ini · angka di dial</div></div>
+    <div class="field"><label for="zeroIn">Nol baru</label>
+      <div class="row"><input id="zeroIn" type="text" inputmode="text" autocomplete="off" placeholder="mis. 3 atau 3+1" value="${zp?esc(zp.num+(zp.tick?'+'+zp.tick:'')):''}" onkeydown="if(event.key==='Enter')saveZero()">
       <button class="btn primary" style="flex:0 0 auto;width:auto;padding:0 20px" onclick="saveZero()">Simpan</button></div>
+      <div class="hint">Angka 0–9 di dial. Kalau lewat dari angkanya, tambah tick: <b>3+1</b> atau <b>3+2</b>.</div>
     </div>
     <div class="section"><div class="section-h"><h3>Baca setting</h3></div>
       <div class="field"><label for="gReadIn">Jumlah klik</label>
@@ -1074,18 +1066,17 @@ function viewGrinder(){
       ${hist?`<ul class="hist">${hist}</ul>`:'<div class="empty">Belum ada riwayat.</div>'}</div>
   </div>`;
 }
-function flipZeroSign(){const el=document.getElementById('zeroIn');const n=parseGrind(el.value);el.value=n==null?'-':fmtClicks(-n);el.focus();}
 function saveZero(){
-  const zt=document.getElementById('zeroIn').value.trim(), n=parseGrind(zt);
-  if(n==null){toast(zt?'Isi nol sebagai jumlah klik, mis. 2':'Isi angka nol dulu');return;}
+  const zt=document.getElementById('zeroIn').value.trim(), n=parseDialZero(zt);
+  if(n==null){toast(zt?'Isi angka di dial 0–9, mis. 3 atau 3+1':'Isi angka nol dulu');return;}
   if(n===loadGrinder().zero){toast('Nol tidak berubah');return;}
-  setGrinderZero(n); toast('Nol disimpan: '+grindLabel(n)); render();
+  setGrinderZero(n); toast('Nol disimpan: '+zeroLabel(n)); render();
 }
 
 /* ================= LOG ================= */
 let logDraft=null, _logGroups=[];
 function grindTxt(e){
-  if(e.grindClicks!=null)return grindLabel(e.grindClicks)+(e.grindZero!=null?' (nol '+fmtClicks(e.grindZero)+')':'');
+  if(e.grindClicks!=null)return grindLabel(e.grindClicks)+(e.grindZero!=null?' (nol '+zeroLabel(e.grindZero)+')':'');
   return e.grind?('grind '+e.grind):'';
 }
 function viewLog(){
@@ -1103,7 +1094,7 @@ function viewLog(){
       <div class="row">
         <div class="field"><label>Grind (klik)</label>
           <input id="grindIn" type="text" inputmode="numeric" placeholder="mis. 55" value="${esc(fmtClicks(d.grindClicks))}" oninput="logDraft.grindClicks=parseGrind(this.value)" onchange="grindBlur(this)">
-          ${zero!=null?`<div class="hint tn">nol ${esc(grindLabel(zero))}</div>`:''}</div>
+          ${zero!=null?`<div class="hint tn">nol di ${esc(zeroLabel(zero))}</div>`:''}</div>
         <div class="field"><label>Draw-down</label>
           <input id="ddIn" inputmode="numeric" placeholder="m:ss" value="${esc(d.ddActual||'')}" oninput="logDraft.ddActual=this.value" onchange="this.value=normMS(this.value);logDraft.ddActual=this.value"></div>
       </div>
@@ -1131,7 +1122,7 @@ function viewLog(){
       const idx=log.indexOf(e);
       const meta=[
         e.dose?r1(e.dose)+' g':'', e.ratio?fmtRatio(e.ratio):'', e.tot?e.tot+' g air':'',
-        e.temp?esc(e.temp):'', esc(grindTxt(e)),
+        e.temp?esc(e.temp):'', esc(grindTxt(e)), e.bloom?'bloom '+esc(e.bloom):'',
         e.ddActual?'draw-down '+esc(e.ddActual)+(e.ddTarget?' / '+esc(e.ddTarget):''):(e.btime?'waktu '+esc(e.btime):'')
       ].filter(Boolean).join(' · ');
       items+=`<div class="entry">
@@ -1230,7 +1221,7 @@ function saveEntry(){
     date:now.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),
     recipe:d.rname,mode:'hot',dose:d.dose,ratio:d.ratio,tot:d.tot,temp,beans,note,
     grindClicks,grindZero:grindClicks==null?null:(d.grindZero!=null?d.grindZero:zeroNow),
-    ddTarget:d.ddTarget,ddActual,btime:ddActual||d.ddTarget});
+    bloom:d.bloom||'',ddTarget:d.ddTarget,ddActual,btime:ddActual||d.ddTarget});
   saveLog(log);logDraft=null;toast('Tercatat');render();
 }
 function delEntry(i){
@@ -1240,7 +1231,7 @@ function delEntry(i){
 }
 
 /* ---------- boot ---------- */
-if(B.stage==='run'||B.stage==='countdown')wakeOn();
+if(B.stage==='sheet')wakeOn();
 render();
 initSync();
 
